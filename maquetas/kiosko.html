@@ -5,18 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kiosko RH</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,700;1,400&display=swap">
 <style>
+/* Roboto local (assets/fonts): el kiosco corre sin internet. Archivo variable, cubre 300 a 700. */
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("assets/fonts/roboto-latin.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-style: italic; font-weight: 400; font-display: swap; src: url("assets/fonts/roboto-latin-italic.woff2") format("woff2"); }
 /* Marca Visteon (Brand Guide 2026): Roboto; navy #00293F/#113B5E, teal #006283, blancos y gris #D6D8D1.
-   El naranja #F5821F solo resalta: el canal señalado y el dato clave. Logo y V-tag no se redibujan.
-   Layout: "consola de canales". Riel de iconos a la izquierda, rejilla 3×2 de canales cuadrados
-   con vista previa en vivo, foto del usuario arriba a la derecha y un dock curvo abajo con
-   Inicio y Salir en las esquinas y el reloj al centro. Un solo mundo visual claro, a propósito. */
+   El naranja #F5821F solo resalta: el botón señalado y el dato clave. Logo y V-tag no se redibujan.
+   Layout: rejilla de 3×3 botones cuadrados con todas las opciones, foto del usuario arriba a la derecha,
+   dock curvo con Inicio y Salir; al centro, la cinta de avisos pasa por debajo del reloj como un tren bajo un puente. */
 :root {
   --nube: #F6F5FA;        /* fondo, blanco frío */
-  --raya: #ECEBF2;        /* rayas del fondo */
+  --raya: #ECEBF2;        /* gris de apoyo */
   --concha: #FFFFFF;      /* superficie de canales */
   --borde: #D6D8D1;       /* contorno de canales */
   --agua: #006283;        /* acento: foco, selección */
@@ -31,9 +30,9 @@
   --espera: #FAA519;
   --alto: #D64541;
   --display: "Roboto", "Helvetica Neue", Arial, system-ui, sans-serif;
-  --dock-h: 150px;
+  --dock-h: 132px;
   --top-h: 104px;
-  --rail-w: 128px;
+  --banda-h: clamp(118px, 17vh, 176px);
   color-scheme: light;
 }
 * { box-sizing: border-box; }
@@ -44,7 +43,6 @@ body {
   font-family: var(--display);
   color: var(--tinta);
   background-color: var(--nube);
-  background-image: repeating-linear-gradient(0deg, var(--nube) 0 4px, var(--raya) 4px 6px);
   font-size: 18px;
   line-height: 1.4;
   -webkit-tap-highlight-color: transparent;
@@ -67,10 +65,10 @@ h1, h2 { text-wrap: balance; }
   background: #F6F5FA url("assets/fondo-visteon.jpg") left center / auto 100% no-repeat;
 }
 body.con-fondo .fondo { opacity: 1; }
-/* dentro de la app el fondo queda como marca de agua bajo las rayas */
+/* dentro de la app la imagen queda suave: un velo blanco frío encima, sin rayas */
 .fondo::after {
   content: ""; position: absolute; inset: 0; opacity: 0; transition: opacity .3s;
-  background: repeating-linear-gradient(0deg, rgba(246,245,250,.88) 0 4px, rgba(236,235,242,.88) 4px 6px);
+  background: linear-gradient(180deg, rgba(246,245,250,.86) 0%, rgba(246,245,250,.91) 55%, rgba(246,245,250,.95) 100%);
 }
 body.en-app .fondo::after { opacity: 1; }
 /* login: la imagen de marca ocupa toda la pantalla (cover). La V queda a la izquierda y el logo
@@ -124,32 +122,39 @@ body.con-fondo .error-txt { margin: -4px 0 4px; min-height: 1.2em; font-size: 15
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 .dock-esq { position: relative; }
-.dock-esq svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.dock-esq.der svg { transform: scaleX(-1); }
+.dock-esq > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }   /* solo la curva, no los íconos de los botones */
+.dock-esq.der > svg { transform: scaleX(-1); }
+/* dock todo blanco, sin líneas: una sombra suave hacia arriba marca su silueta */
+#s-app .dock { filter: drop-shadow(0 -6px 14px rgba(0,41,63,.07)); }
 .dock-centro {
-  margin-top: 44px;
+  /* la curva de las esquinas baja 44 de 150 unidades de su viewBox: el centro arranca a la misma altura */
+  margin-top: calc(var(--dock-h) * 44 / 150);
+  margin-inline: -1px;   /* se encima 1px sobre las esquinas para que no se vea la unión */
+  position: relative;
   background: var(--concha);
-  border-top: 3px solid var(--agua-claro);
   display: grid; place-content: center; text-align: center;
-  box-shadow: 0 -1px 0 var(--borde);
 }
 .reloj { font-size: 54px; font-weight: 300; color: var(--tinta-suave); line-height: 1; letter-spacing: .02em; }
 .fecha { font-size: 18px; color: var(--tinta-suave); margin-top: 6px; }
 .redondo {
-  position: absolute; top: 14px; width: 112px; height: 112px; border-radius: 50%;
-  background: radial-gradient(circle at 50% 28%, #fff 0 45%, #F2F3EF 100%);
-  border: 3px solid var(--borde);
-  box-shadow: 0 6px 14px rgba(0,41,63,.12), inset 0 -4px 0 rgba(0,41,63,.05);
-  display: grid; place-content: center; justify-items: center; gap: 2px;
-  font-size: 16px; font-weight: 700; color: var(--tinta);
-  transition: transform .12s, border-color .12s, box-shadow .12s;
+  /* Inicio y Salir: botones planos con el ícono arriba y el texto abajo, ambos centrados */
+  --h: 92px;
+  position: absolute; top: calc((var(--dock-h) - var(--h)) / 2); height: var(--h); min-width: 116px;
+  display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 0 22px; border-radius: 26px; text-align: center;
+  background: #fff; border: 2px solid var(--borde); box-shadow: 0 4px 14px rgba(0,41,63,.08);
+  font-size: 17px; font-weight: 700; line-height: 1; color: var(--tinta); white-space: nowrap;
+  transition: transform .12s, border-color .12s, box-shadow .12s, background .12s;
 }
-.dock-esq.izq .redondo { left: 40px; }
-.dock-esq.der .redondo { right: 40px; }
-.redondo svg { width: 40px; height: 40px; }
-.redondo:hover, .redondo:focus-visible { border-color: var(--naranja); box-shadow: 0 0 0 6px var(--naranja-claro), 0 6px 14px rgba(0,41,63,.12); outline: none; }
-.redondo:active { transform: scale(.94); }
-.redondo.salir svg { color: var(--alto); }
+.dock-esq.izq .redondo { left: 36px; }
+.dock-esq.der .redondo { right: 36px; }
+.redondo svg { width: 34px; height: 34px; color: var(--agua); flex: none; display: block; }
+.redondo:hover, .redondo:focus-visible { border-color: var(--naranja); box-shadow: 0 0 0 5px var(--naranja-claro), 0 4px 14px rgba(0,41,63,.08); outline: none; }
+.redondo:active { transform: scale(.96); }
+/* Salir en naranja Visteon, plano. Texto e ícono en navy: el blanco sobre #F5821F no da el contraste mínimo. */
+.redondo.salir { background: var(--naranja); border-color: var(--naranja); color: var(--agua-hondo); box-shadow: 0 4px 14px rgba(245,130,31,.28); }
+.redondo.salir svg { color: var(--agua-hondo); }
+.redondo.salir:hover, .redondo.salir:focus-visible { background: #E9771A; border-color: #E9771A; box-shadow: 0 0 0 5px var(--naranja-claro), 0 4px 14px rgba(245,130,31,.28); }
 
 /* ---------- Login ---------- */
 #s-login { grid-template-rows: 1fr var(--dock-h); }
@@ -220,33 +225,27 @@ body.con-fondo .error-txt { margin: -4px 0 4px; min-height: 1.2em; font-size: 15
 
 /* ---------- Shell con sesión ---------- */
 #s-app {
-  grid-template-columns: var(--rail-w) 1fr;
+  grid-template-columns: 1fr;
   grid-template-rows: var(--top-h) 1fr var(--dock-h);
-  grid-template-areas: "rail top" "rail main" "dock dock";
+  grid-template-areas: "top" "main" "dock";
 }
-.rail {
-  grid-area: rail; display: flex; flex-direction: column; align-items: center; gap: 14px;
-  padding: 22px 0 18px; padding-left: env(safe-area-inset-left, 0px);
-}
-.rail .marca-sello { margin-bottom: 18px; }
-.rail-btn {
-  width: 96px; padding: 12px 4px 10px; border-radius: 28px; display: grid; justify-items: center; gap: 6px;
-  font-size: 14px; font-weight: 700; line-height: 1.15; text-align: center; color: var(--tinta-suave);
-  transition: background .12s, color .12s;
-}
-.rail-btn svg { width: 38px; height: 38px; }
-.rail-btn:hover, .rail-btn.on { background: var(--concha); color: var(--agua-hondo); box-shadow: 0 0 0 2px var(--borde); }
-.rail-btn:active { transform: scale(.95); }
-.sesion { margin-top: auto; display: grid; justify-items: center; gap: 4px; font-size: 13px; color: var(--tinta-suave); text-align: center; }
-.sesion svg { width: 62px; height: 62px; transform: rotate(-90deg); }
-.sesion .t { font-size: 16px; font-weight: 700; color: var(--tinta); }
-
 .top {
   grid-area: top; display: flex; align-items: center; justify-content: space-between; gap: 24px;
-  padding-right: max(36px, env(safe-area-inset-right, 0px)); padding-left: 8px;
+  padding-right: max(40px, env(safe-area-inset-right, 0px)); padding-left: max(40px, env(safe-area-inset-left, 0px));
 }
 .saludo { font-size: 32px; font-weight: 300; }
 .saludo small { display: block; font-size: 17px; font-weight: 400; color: var(--tinta-suave); }
+.top-der { display: flex; align-items: center; gap: 16px; }
+.top-izq { display: flex; align-items: center; gap: 22px; min-width: 0; }
+.top-izq { gap: 28px; }
+/* izquierda: contador y botón del usuario, a su tamaño normal.
+   En Inicio el botón cuelga justo debajo del contador, un poco más abajo del encabezado y sin moverlo;
+   en las demás pantallas va junto al contador para no tapar el contenido. */
+.yo-col { position: relative; display: flex; align-items: center; gap: 16px; padding-right: 26px; border-right: 2px solid var(--borde); }
+body[data-ruta="inicio"] .yo-col .yo-hueco { position: absolute; top: calc(100% + 32px); left: 0; }
+.sesion { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--tinta-suave); white-space: nowrap; }
+.sesion svg { width: 40px; height: 40px; transform: rotate(-90deg); flex: none; }
+.sesion b { font-size: 17px; color: var(--tinta); }
 .yo {
   display: flex; align-items: center; gap: 14px; background: var(--concha); border: 2px solid var(--borde);
   border-radius: 999px; padding: 8px 22px 8px 8px; text-align: left;
@@ -254,55 +253,146 @@ body.con-fondo .error-txt { margin: -4px 0 4px; min-height: 1.2em; font-size: 15
 .yo .foto { width: 64px; height: 64px; border-radius: 50%; }
 .yo b { display: block; font-size: 19px; }
 .yo span { display: block; font-size: 15px; color: var(--tinta-suave); }
+/* datos de la persona: el botón de arriba se expande hacia abajo, sin modal */
+.top { position: relative; z-index: 20; }
+/* el hueco guarda el lugar del botón; la tarjeta flota encima y crece hacia abajo sin mover nada */
+.yo-hueco { position: relative; width: 400px; height: 84px; flex: none; }
+.yo-caja {
+  position: absolute; top: 0; left: 0; width: 100%; overflow: hidden;
+  background: var(--concha); border: 2px solid var(--borde); border-radius: 42px;
+  transition: border-radius .32s cubic-bezier(.2,.8,.2,1), box-shadow .32s;
+}
+.yo-caja.abierta { border-radius: 32px; box-shadow: 0 22px 44px rgba(0,41,63,.16); }
+.yo-caja .yo { width: 100%; min-width: 0; border: 0; border-radius: 0; background: transparent; }
+.yo .flechita { margin-left: auto; width: 26px; height: 26px; color: var(--tinta-suave); transition: transform .32s; flex: none; }
+.yo-caja.abierta .yo .flechita { transform: rotate(180deg); }
+.yo-panel { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .32s cubic-bezier(.2,.8,.2,1); }
+.yo-caja.abierta .yo-panel { grid-template-rows: 1fr; }
+.yo-panel-in { min-height: 0; overflow: hidden; visibility: hidden; transition: visibility 0s .32s; }
+.yo-caja.abierta .yo-panel-in { visibility: visible; transition: visibility 0s; }
+.yo-datos {
+  margin: 0 14px; padding: 16px 8px 20px; border-top: 2px solid var(--nube); display: grid; gap: 14px;
+  opacity: 0; transform: translateY(-8px); transition: opacity .18s, transform .32s cubic-bezier(.2,.8,.2,1);
+}
+.yo-caja.abierta .yo-datos { opacity: 1; transform: none; transition-delay: .06s; }
+.yo-datos .renglones { padding: 2px 18px; border-radius: 20px; }
+.yo-datos .renglon { padding: 11px 0; font-size: 17px; }
+.yo-datos .fecha-chip { justify-self: start; }
+.yo-datos .boton { min-height: 64px; font-size: 19px; }
+
 .foto { display: block; overflow: hidden; background: linear-gradient(160deg, #D7EAEF, #AFD3DC); flex: none; }
 .foto svg { width: 100%; height: 100%; display: block; }
 
-main { grid-area: main; position: relative; min-height: 0; padding-right: max(36px, env(safe-area-inset-right, 0px)); padding-left: 8px; padding-bottom: 18px; }
-.vista { position: absolute; inset: 0 max(36px, env(safe-area-inset-right, 0px)) 18px 8px; display: none; }
+main { grid-area: main; position: relative; min-height: 0; }
+.vista { position: absolute; inset: 0 max(40px, env(safe-area-inset-right, 0px)) 18px max(40px, env(safe-area-inset-left, 0px)); display: none; }
 .vista.on { display: block; }
 
-/* ---------- Canales ---------- */
+/* ---------- Inicio: 3×3 botones, siempre cuadrados (1:1) en cualquier proporción de pantalla ---------- */
 #v-inicio { container-type: size; }
+/* páginas de 9: la primera con lo principal; las siguientes, abajo. Se cambia de página con el botón
+   de la derecha (salto rápido) o deslizando; cada página se acomoda sola (scroll-snap). */
+.paginas { height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; overscroll-behavior: contain; scrollbar-width: none; }
+.paginas::-webkit-scrollbar { display: none; }
+.paginador {
+  position: absolute; top: 50%; right: max(40px, env(safe-area-inset-right, 0px)); transform: translateY(-50%);
+  display: grid; justify-items: center; gap: 16px;
+}
+.pag-flecha {
+  width: 104px; padding: 16px 8px 14px; border-radius: 30px; display: grid; justify-items: center; gap: 6px;
+  background: linear-gradient(#fff, #F7F8F5); border: 3px solid var(--borde); box-shadow: 0 8px 18px rgba(0,41,63,.08);
+  font-size: 15px; font-weight: 700; line-height: 1.15; color: var(--tinta);
+  transition: transform .12s, border-color .12s, box-shadow .12s;
+}
+.pag-flecha svg { width: 42px; height: 42px; color: var(--agua); transition: transform .25s; }
+.pag-flecha.arriba svg { transform: rotate(180deg); }
+.pag-flecha:hover, .pag-flecha:focus-visible { border-color: var(--naranja); outline: none; box-shadow: 0 0 0 6px var(--naranja-claro); }
+.pag-flecha:active { transform: scale(.95); }
+.pag-puntos { display: grid; gap: 8px; justify-items: center; }
+.pag-puntos button { width: 12px; height: 12px; border-radius: 6px; background: var(--borde); transition: height .2s, background .2s; }
+.pag-puntos button.on { height: 30px; background: var(--agua); }
+#v-inicio.on { inset-inline: 0; }
 .canales {
-  --gap: 26px;
-  --tile: min(calc((100cqw - 2 * var(--gap)) / 3), calc((100cqh - var(--gap)) / 2));
-  display: grid; grid-template-columns: repeat(3, var(--tile)); grid-auto-rows: var(--tile);
-  gap: var(--gap); justify-content: center; align-content: center; height: 100%;
+  --gap: clamp(12px, 2.2cqmin, 24px);
+  /* deja aire arriba y abajo para que el halo naranja y el levantamiento al pasar el dedo no se corten */
+  --aire: 18px;
+  --t: min(calc((100cqw - 300px - 2 * var(--gap)) / 3), calc((100cqh - 2 * var(--aire) - 2 * var(--gap)) / 3));
+  padding-block: var(--aire);
+  height: 100%; display: grid; grid-template-columns: repeat(3, var(--t)); grid-template-rows: repeat(3, var(--t));
+  scroll-snap-align: start; scroll-snap-stop: always;
+  gap: var(--gap); justify-content: center; align-content: center;
 }
 .canal {
-  position: relative; border-radius: 34px; overflow: hidden; text-align: left;
+  position: relative; border-radius: calc(var(--t) * .14); overflow: hidden; text-align: center; min-height: 0;
   background: linear-gradient(180deg, #FFFFFF 0%, #F7F8F5 100%);
   border: 3px solid var(--borde);
-  box-shadow: 0 10px 22px rgba(0,41,63,.08), inset 0 2px 0 #fff;
-  display: grid; grid-template-rows: 1fr auto;
+  box-shadow: 0 8px 18px rgba(0,41,63,.07), inset 0 2px 0 #fff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: calc(var(--t) * .04);
+  padding: calc(var(--t) * .07);
   transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
 }
 .canal::after { /* brillo superior */
-  content: ""; position: absolute; left: 6%; right: 6%; top: 3%; height: 34%;
-  border-radius: 28px 28px 50% 50% / 28px 28px 22px 22px;
-  background: linear-gradient(rgba(255,255,255,.75), rgba(255,255,255,0)); pointer-events: none;
+  content: ""; position: absolute; left: 6%; right: 6%; top: 4%; height: 30%;
+  border-radius: 24px 24px 50% 50% / 24px 24px 18px 18px;
+  background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,0)); pointer-events: none;
 }
 .canal:hover, .canal:focus-visible {
-  border-color: var(--naranja); outline: none; transform: translateY(-4px);
-  box-shadow: 0 0 0 7px var(--naranja-claro), 0 18px 30px rgba(245,130,31,.24);
+  border-color: var(--naranja); outline: none; transform: translateY(-3px);
+  box-shadow: 0 0 0 6px var(--naranja-claro), 0 14px 26px rgba(245,130,31,.2);
 }
 .canal:active { transform: scale(.97); }
-.vistazo { position: relative; display: grid; place-items: center; min-height: 0; padding: 7% 7% 0; }
-.vistazo > svg { width: 52%; height: auto; max-height: 100%; }
-.canal-pie { padding: 0 8% 7%; display: grid; gap: 2px; }
-.canal-nombre { font-size: clamp(20px, calc(var(--tile) * .085), 32px); font-weight: 700; line-height: 1.1; }
-.canal-dato { font-size: clamp(14px, calc(var(--tile) * .05), 19px); color: var(--tinta-suave); font-weight: 400; }
-.canal-dato b { color: var(--agua-hondo); }
-.insignia {
-  position: absolute; top: 9%; right: 9%; z-index: 1;
-  background: var(--espera); color: var(--tinta); font-weight: 700; font-size: 15px;
-  border-radius: 999px; padding: 4px 12px; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+.canal-ic {
+  width: calc(var(--t) * .36); aspect-ratio: 1; border-radius: 32%; flex: none;
+  background: var(--agua-claro); color: var(--agua); display: grid; place-content: center;
 }
-.gran-num { font-size: clamp(56px, calc(var(--tile) * .3), 120px); font-weight: 700; color: var(--naranja); line-height: .9; }
-.gran-num small { display: block; font-size: .2em; color: var(--tinta-suave); font-weight: 700; text-align: center; margin-top: 8px; }
-.vistazo .foto-canal { width: 54%; aspect-ratio: 1; border-radius: 30%; box-shadow: 0 6px 0 rgba(0,41,63,.12); }
-.vistazo.comunicado { padding: 0; }
-.vistazo.comunicado > svg { width: 100%; height: 100%; max-height: none; }
+.canal-ic svg { width: calc(var(--t) * .2); height: calc(var(--t) * .2); }
+.canal-nombre { font-size: clamp(15px, calc(var(--t) * .085), 30px); font-weight: 700; line-height: 1.15; }
+.canal-dato { font-size: clamp(12px, calc(var(--t) * .056), 19px); color: var(--tinta-suave); line-height: 1.25; }
+.canal-dato b { color: var(--naranja); }
+.insignia {
+  position: absolute; top: 12px; right: 12px; z-index: 1;
+  background: var(--espera); color: var(--tinta); font-weight: 700; font-size: 14px;
+  border-radius: 999px; padding: 3px 11px; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+}
+
+/* cinta de avisos: el texto corre por el centro del dock y pasa por debajo del reloj (el "puente").
+   La mueve JavaScript cuadro por cuadro: al acercarse frena suave y se queda justo donde está. */
+.dock-centro.cinta { position: relative; display: block; padding: 0; overflow: hidden; }
+.cinta-ventana {
+  position: absolute; inset: 0; overflow: hidden; display: flex; align-items: center;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+          mask-image: linear-gradient(90deg, transparent, #000 48px, #000 calc(100% - 48px), transparent);
+}
+.cinta-pista { display: flex; width: max-content; will-change: transform; }
+.puente {
+  position: absolute; top: 0; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 1;
+  display: grid; place-content: center; text-align: center; padding: 0 110px;
+  /* sin bordes ni sombras: los lados se desvanecen y el texto se funde al pasar por debajo del reloj.
+     Sin pointer-events: none, así el ratón sobre el reloj no frena la cinta. */
+  background: linear-gradient(90deg, rgba(255,255,255,0) 0, #fff 80px, #fff calc(100% - 80px), rgba(255,255,255,0) 100%);
+}
+.aviso-txt {
+  flex: none; display: inline-flex; align-items: center; gap: 14px; white-space: nowrap;
+  min-height: 60px; padding: 0 22px; border-radius: 18px; font-size: 26px; line-height: 1;
+}
+.aviso-txt b { font-weight: 700; color: var(--tinta); }
+.aviso-txt span { font-weight: 300; color: var(--tinta-suave); }
+.aviso-txt::after { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--naranja); margin-left: 30px; flex: none; }
+button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-claro); outline: none; }
+
+/* cartel abierto */
+.cartel-abierto {
+  position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 32px;
+  background: rgba(0,29,58,.72); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.cartel-abierto[hidden] { display: none !important; }
+.cartel-caja {
+  display: grid; grid-template-columns: auto minmax(260px, 420px); gap: 36px; align-items: center;
+  background: var(--concha); border-radius: 34px; padding: 24px 40px 24px 24px; max-height: 100%;
+  box-shadow: 0 24px 60px rgba(0,0,0,.3);
+}
+.cartel-caja img { max-height: min(78vh, 900px); max-width: 52vw; border-radius: 20px; display: block; }
+.cartel-caja h2 { font-size: 40px; font-weight: 700; line-height: 1.1; }
+.cartel-caja p { font-size: 22px; color: var(--tinta-suave); margin: 12px 0 28px; }
 
 /* ---------- Vacaciones ---------- */
 #v-vacaciones { display: none; grid-template-columns: 1fr 380px; gap: 26px; }
@@ -445,24 +535,16 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
 .boton.chico { min-height: 60px; width: auto; font-size: 18px; padding: 0 22px; border-radius: 20px; }
 .enlace { color: var(--agua-hondo); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
-/* papel: recibos y cartas */
-.papel { background: #fff; border-radius: 16px; padding: 28px 32px; display: grid; gap: 10px; font-size: 18px; box-shadow: 0 0 0 2px var(--nube), 0 16px 30px rgba(0,41,63,.12); }
-.papel h4 { margin: 10px 0 0; font-size: 15px; font-weight: 700; color: var(--tinta-suave); }
-.papel-cab { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--tinta-suave); padding-bottom: 10px; border-bottom: 2px dashed var(--borde); }
-.linea { display: flex; justify-content: space-between; gap: 16px; }
-.linea b { font-weight: 700; white-space: nowrap; }
-.linea.total { margin-top: 8px; padding-top: 14px; border-top: 2px dashed var(--borde); font-size: 22px; font-weight: 700; align-items: baseline; }
-.linea.total b { font-size: 30px; color: var(--agua-hondo); font-weight: 700; }
-.monto { transition: filter .2s; }
-.oculto .monto { filter: blur(9px); }
-.carta { font-size: 17px; line-height: 1.6; gap: 14px; }
-.carta p { max-width: 60ch; }
-.carta-cab { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 15px; color: var(--tinta-suave); }
-.logo-hueco { border: 2px dashed var(--borde); border-radius: 12px; padding: 10px 16px; font-size: 14px; }
-.carta-firma { display: grid; justify-items: center; margin-top: 18px; font-size: 15px; color: var(--tinta-suave); text-align: center; }
-.carta-firma span { width: 220px; border-top: 2px solid var(--tinta); margin-bottom: 6px; }
-.carta-firma b { color: var(--tinta); }
-.chiquito { font-size: 14px; color: var(--tinta-suave); }
+/* documentos: un botón por documento, sin vista previa */
+.documentos { max-width: 1100px; margin: 0 auto; display: grid; gap: 18px; justify-items: start; }
+.documentos > .filas, .documentos > .opciones { width: 100%; }
+.fila.doc { min-height: 96px; background: var(--concha); border-color: var(--borde); }
+.fila.doc:hover { border-color: var(--naranja); }
+.fila .imprimir { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 18px; font-weight: 700; color: #fff; background: var(--agua); border-radius: 18px; padding: 12px 20px; box-shadow: 0 4px 0 var(--agua-hondo); }
+.fila .imprimir svg { width: 26px; height: 26px; }
+.opcion .tiempo { font-size: 15px; font-weight: 700; color: var(--ok); }
+.opcion .tiempo.rh { color: #95600A; }
+.listo .grande-ic { margin-bottom: 4px; }
 
 /* opciones grandes: temas de reporte y accesos */
 .opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
@@ -491,27 +573,6 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
 .hilo { display: grid; gap: 8px; padding: 0 6px 6px 24px; }
 .burbuja { background: var(--nube); border-radius: 6px 22px 22px 22px; padding: 14px 18px; font-size: 17px; display: grid; gap: 4px; }
 .burbuja b { font-size: 14px; color: var(--agua-hondo); }
-
-/* comunicados */
-.avisos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 26px; align-content: start; }
-.tarjeta {
-  position: relative; text-align: left; border-radius: 30px; overflow: hidden; background: var(--concha);
-  border: 3px solid var(--borde); box-shadow: 0 10px 22px rgba(0,41,63,.08); display: grid;
-  transition: transform .14s, border-color .14s, box-shadow .14s;
-}
-.tarjeta:hover, .tarjeta:focus-visible { border-color: var(--naranja); outline: none; transform: translateY(-4px); box-shadow: 0 0 0 7px var(--naranja-claro), 0 18px 30px rgba(245,130,31,.22); }
-.tarjeta .arte { aspect-ratio: 5 / 3; }
-.arte svg { width: 100%; height: 100%; display: block; }
-.tarjeta-pie { padding: 18px 22px 22px; display: grid; gap: 4px; }
-.tarjeta-pie b { font-size: 24px; line-height: 1.2; }
-.tarjeta-pie span { color: var(--tinta-suave); font-size: 17px; }
-.tarjeta .insignia { top: 16px; right: 16px; }
-.comunicado-det { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); overflow: hidden; min-height: 100%; }
-.comunicado-det .arte { min-height: 320px; }
-.det-txt { padding: 40px; display: grid; gap: 18px; align-content: center; justify-items: start; }
-.det-txt h2 { font-size: 44px; font-weight: 700; line-height: 1.1; }
-.det-txt p { font-size: 22px; max-width: 34ch; }
-.fecha-chip { display: inline-block; background: var(--agua-claro); color: var(--agua-hondo); font-weight: 700; border-radius: 999px; padding: 6px 16px; font-size: 16px; }
 
 /* mis datos, solicitudes, ayuda */
 .perfil { padding: 36px; display: grid; justify-items: center; text-align: center; gap: 12px; align-content: center; }
@@ -559,19 +620,29 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   .teclado-caja { padding: 18px; border-radius: 30px; }
   .casilla { width: 40px; height: 54px; font-size: 26px; }
   .tecla { height: 70px; }
-  #s-app { grid-template-columns: 1fr; grid-template-rows: auto auto auto var(--dock-h); grid-template-areas: "top" "rail" "main" "dock"; }
+  #s-app { grid-template-rows: auto auto var(--dock-h); }
   .top { padding: 16px max(16px, env(safe-area-inset-right, 0px)) 8px max(16px, env(safe-area-inset-left, 0px)); flex-wrap: wrap; }
   .saludo { font-size: 24px; }
-  .yo { padding-right: 14px; }
-  .rail { flex-direction: row; padding: 8px 16px; overflow-x: auto; gap: 8px; }
-  .rail .marca-sello { display: none; }
-  .rail-btn { width: auto; min-width: 84px; flex: none; }
-  .sesion { margin: 0 0 0 auto; }
-  .sesion svg { width: 46px; height: 46px; }
-  main { padding: 8px max(16px, env(safe-area-inset-right, 0px)) 20px max(16px, env(safe-area-inset-left, 0px)); }
-  .vista { position: static; }
+  .yo { padding-right: 14px; min-width: 0; }
+  .yo-hueco { flex: 1; width: auto; }
+  .top-izq { width: 100%; flex-wrap: wrap; gap: 12px; }
+  .yo-col { width: 100%; flex-wrap: wrap; padding-right: 0; border-right: 0; }
+  body[data-ruta="inicio"] .yo-col .yo-hueco { position: relative; top: 0; }
+  .top-der { width: 100%; justify-content: space-between; }
+  .sesion span { display: none; }
+  main { padding: 8px 0 20px; }
+  .vista { position: static; padding-inline: max(16px, env(safe-area-inset-left, 0px)) max(16px, env(safe-area-inset-right, 0px)); }
   #v-inicio { container-type: inline-size; }
-  .canales { --gap: 14px; --tile: calc((100cqw - var(--gap)) / 2); grid-template-columns: repeat(2, var(--tile)); height: auto; }
+  .paginas { height: auto; overflow: visible; scroll-snap-type: none; display: grid; gap: 12px; }
+  .paginador { display: none; }
+  #v-inicio.on { padding-inline: 0; }
+  .canales { --gap: 12px; --t: calc((100cqw - 32px - var(--gap)) / 2); height: auto; grid-template-columns: repeat(2, var(--t)); grid-template-rows: none; grid-auto-rows: var(--t); }
+  .aviso-txt { font-size: 19px; min-height: 48px; padding: 0 14px; }
+  .puente { padding: 0 56px; background: linear-gradient(90deg, rgba(255,255,255,0) 0, #fff 40px, #fff calc(100% - 40px), rgba(255,255,255,0) 100%); }
+  .cartel-caja { grid-template-columns: 1fr; padding: 18px; gap: 16px; justify-items: center; text-align: center; }
+  .cartel-caja img { max-width: 100%; max-height: 60vh; }
+  .cartel-caja h2 { font-size: 28px; }
+  .cartel-caja p { margin: 8px 0 16px; }
   #v-vacaciones.on { grid-template-columns: 1fr; }
   .revisar { padding: 22px; }
   .revisar-cuerpo { grid-template-columns: 1fr; }
@@ -583,8 +654,8 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   .cal { padding: 16px; }
   .cal-cab h2 { font-size: 26px; }
   .dock { grid-template-columns: 150px 1fr 150px; }
-  .redondo { width: 88px; height: 88px; top: 12px; font-size: 14px; }
-  .redondo svg { width: 30px; height: 30px; }
+  .redondo { --h: 76px; min-width: 92px; font-size: 14px; padding: 0 14px; gap: 4px; border-radius: 22px; }
+  .redondo svg { width: 28px; height: 28px; }
   .dock-esq.izq .redondo { left: max(16px, env(safe-area-inset-left, 0px)); }
   .dock-esq.der .redondo { right: max(16px, env(safe-area-inset-right, 0px)); }
   .reloj { font-size: 36px; }
@@ -593,18 +664,11 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   .dos, .dos.ancho-der, .dos.perfil-dos { grid-template-columns: 1fr; }
   .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .accesos { height: auto; grid-auto-rows: auto; }
-  .comunicado-det { grid-template-columns: 1fr; }
-  .comunicado-det .arte { min-height: 200px; }
-  .det-txt { padding: 24px; }
-  .det-txt h2 { font-size: 30px; }
-  .det-txt p { font-size: 19px; }
-  .papel { padding: 20px; }
-  .linea.total b { font-size: 24px; }
   .panel-pad { padding: 18px; }
 }
 @media (max-width: 480px) {
   .dock { grid-template-columns: 112px 1fr 112px; }
-  .redondo { width: 80px; height: 80px; }
+  .redondo { --h: 72px; min-width: 84px; }
   .fecha { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -646,8 +710,9 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     <symbol id="i-birrete" viewBox="0 0 48 48"><path d="M3 18 24 9l21 9-21 9z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M12 23v9c0 3 5.5 6 12 6s12-3 12-6v-9M45 18v10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
     <symbol id="i-maleta" viewBox="0 0 48 48"><rect x="5" y="15" width="38" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M5 26h38" fill="none" stroke="currentColor" stroke-width="4"/></symbol>
     <symbol id="i-buzon" viewBox="0 0 48 48"><path d="M16 14h18a9 9 0 0 1 9 9v15H7V23a9 9 0 0 1 9-9zM16 14a9 9 0 0 1 9 9v15" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M32 14V6h7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-megafono" viewBox="0 0 48 48"><path d="M8 20v8a3 3 0 0 0 3 3h5l14 9V8L16 17h-5a3 3 0 0 0-3 3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M16 31l3 9M36 18c2.5 1.6 4 3.8 4 6s-1.5 4.4-4 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
     <symbol id="persona" viewBox="0 0 100 100"><circle cx="50" cy="40" r="19" fill="#FFFFFF" opacity=".92"/><path d="M16 100c2-22 16-34 34-34s32 12 34 34z" fill="#FFFFFF" opacity=".92"/><path d="M31 37c0-14 9-22 20-22 12 0 19 8 19 19-4-5-11-8-19-8-9 0-16 4-20 11z" fill="#00293F" opacity=".55"/></symbol>
-    <symbol id="esquina" viewBox="0 0 240 150" preserveAspectRatio="none"><path d="M0 0H140C196 0 186 44 240 44V150H0Z" fill="#FFFFFF"/><path d="M0 1.5H140C196 1.5 186 45.5 240 45.5" fill="none" stroke="#DDEEF2" stroke-width="3"/></symbol>
+    <symbol id="esquina" viewBox="0 0 240 150" preserveAspectRatio="none"><path d="M0 0H140C196 0 186 44 240 44V150H0Z" fill="#FFFFFF"/></symbol>
   </defs>
 </svg>
 
@@ -660,13 +725,13 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
         <!-- Logo oficial: coloca la versión en blanco (reversa) que entregue Comunicación en maquetas/assets/visteon-logo.svg -->
         <img class="logo-oficial" src="assets/visteon-logo.svg" alt="Visteon" onerror="this.remove()">
         <div class="marca"><span class="marca-sello">RH</span><span>Kiosko RH<small>Visteon</small></span></div>
-        <h1 id="login-titulo">Hola. ¿Cuál es tu número de empleado?</h1>
-        <p id="login-sub">Escríbelo con el teclado de la pantalla.</p>
+        <h1 id="login-titulo">Ingresa tu número de empleado</h1>
+        <p id="login-sub">Utiliza el teclado en pantalla.</p>
         <div class="login-quien" id="login-quien" hidden>
           <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span>
           <div><b>María Guadalupe</b><span>Línea 3, Ensamble</span></div>
         </div>
-        <div class="ayuda-gafete" id="ayuda-gafete"><svg><use href="#i-gafete"/></svg>Tu número viene en tu gafete, abajo de tu foto.</div>
+        <div class="ayuda-gafete" id="ayuda-gafete"><svg><use href="#i-gafete"/></svg>Tu número de empleado aparece en tu gafete.</div>
       </div>
       <div class="teclado-caja">
         <p class="campo-titulo" id="campo-titulo">Número de empleado</p>
@@ -685,91 +750,92 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
 
   <!-- ===================== APP ===================== -->
   <section class="screen" id="s-app" aria-label="Kiosko">
-    <nav class="rail" aria-label="Más opciones">
-      <span class="marca-sello" aria-hidden="true">RH</span>
-      <button class="rail-btn" data-ir="solicitudes"><svg><use href="#i-lista"/></svg>Mis solicitudes</button>
-      <button class="rail-btn" data-ir="accesos"><svg><use href="#i-enlace"/></svg>Accesos directos</button>
-      <button class="rail-btn" data-ir="ayuda"><svg><use href="#i-ayuda"/></svg>Ayuda</button>
-      <div class="sesion" aria-live="off">
-        <svg viewBox="0 0 62 62"><circle cx="31" cy="31" r="26" fill="none" stroke="#E7E9E3" stroke-width="7"/><circle id="anillo" cx="31" cy="31" r="26" fill="none" stroke="#006283" stroke-width="7" stroke-linecap="round" stroke-dasharray="163.4" stroke-dashoffset="0"/></svg>
-        <span class="t num" id="sesion-t">2:00</span>
-        <span>para cerrar<br>tu sesión</span>
-      </div>
-    </nav>
-
     <header class="top">
-      <h1 class="saludo" id="titulo-vista">Buenos días, María<small>¿Qué quieres hacer hoy?</small></h1>
-      <button class="yo" data-ir="datos">
-        <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span>
-        <span><b>María Guadalupe Hernández</b><span class="num">No. 004218</span></span>
-      </button>
+      <div class="top-izq">
+        <div class="yo-col">
+          <div class="sesion" aria-live="off">
+            <svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="25" fill="none" stroke="#E7E9E3" stroke-width="8"/><circle id="anillo" cx="31" cy="31" r="25" fill="none" stroke="#006283" stroke-width="8" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="0"/></svg>
+            <span>La sesión se cierra en</span><b class="num" id="sesion-t">2:00</b>
+          </div>
+          <div class="yo-hueco"><div class="yo-caja" id="yo-caja">
+            <button class="yo" id="yo-btn" aria-expanded="false" aria-controls="yo-panel">
+              <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span>
+              <span><b>María Guadalupe Hernández</b><span class="num">No. 004218</span></span>
+              <svg class="flechita" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18l12 12 12-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </button>
+            <div class="yo-panel" id="yo-panel">
+              <div class="yo-panel-in">
+                <div class="yo-datos">
+                  <span class="fecha-chip">Operadora de ensamble. Antigüedad: 3 años y 8 meses</span>
+                  <div class="renglones">
+                    <div class="renglon"><span>Área</span><b>Línea 3, Ensamble</b></div>
+                    <div class="renglon"><span>Turno</span><b>Matutino, 6:00 a 14:00</b></div>
+                    <div class="renglon"><span>Jefe directo</span><b>Ramiro Soto</b></div>
+                    <div class="renglon"><span>Fecha de ingreso</span><b>14 de marzo de 2023</b></div>
+                    <div class="renglon"><span>Seguro social</span><b class="num">•••• •• 4471</b></div>
+                    <div class="renglon"><span>Cuenta de nómina</span><b>Banorte, termina en 4821</b></div>
+                  </div>
+                  <button class="boton claro" data-ir="problema" data-cat="datos"><svg><use href="#i-chat"/></svg>Reportar un dato incorrecto</button>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <h1 class="saludo" id="titulo-vista">Buenos días, María<small>Selecciona una opción</small></h1>
+      </div>
     </header>
 
     <main>
       <!-- Inicio: canales -->
       <div class="vista on" id="v-inicio">
-        <div class="canales">
-          <button class="canal" data-ir="vacaciones" id="canal-vac">
-            <div class="vistazo"><div class="gran-num num" id="canal-vac-num">12<small>días libres</small></div></div>
-            <div class="canal-pie"><span class="canal-nombre">Pedir vacaciones</span><span class="canal-dato" id="canal-vac-dato">De 16 que te tocan este año</span></div>
-          </button>
-
-          <button class="canal" data-ir="recibos">
-            <span class="insignia">Nuevo</span>
-            <div class="vistazo"><svg viewBox="0 0 120 120"><path d="M28 14h64v92l-8-6-8 6-8-6-8 6-8-6-8 6-8-6-8 6z" fill="#FFFFFF" stroke="#006283" stroke-width="5" stroke-linejoin="round"/><path d="M42 36h36M42 50h36M42 64h20" stroke="#006283" stroke-width="5" stroke-linecap="round"/><circle cx="76" cy="76" r="16" fill="#F5821F"/><path d="M80 69c-2-2-9-2-9 2.5 0 5 10 3 10 8 0 4.5-7 4.5-10 2M76 66v20" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round"/></svg></div>
-            <div class="canal-pie"><span class="canal-nombre">Mis recibos</span><span class="canal-dato">Ya está tu <b>quincena 21</b></span></div>
-          </button>
-
-          <button class="canal" data-ir="cartas">
-            <div class="vistazo"><svg viewBox="0 0 120 120"><rect x="24" y="12" width="66" height="88" rx="10" fill="#FFFFFF" stroke="#006283" stroke-width="5"/><path d="M38 32h38M38 45h38M38 58h24" stroke="#006283" stroke-width="5" stroke-linecap="round"/><circle cx="82" cy="86" r="20" fill="#fff" stroke="#006283" stroke-width="5"/><path d="m73 86 6 6 11-12" fill="none" stroke="#006283" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            <div class="canal-pie"><span class="canal-nombre">Cartas y constancias</span><span class="canal-dato">Te la damos al momento</span></div>
-          </button>
-
-          <button class="canal" data-ir="problema">
-            <span class="insignia" id="canal-prob-ins">1 en revisión</span>
-            <div class="vistazo"><svg viewBox="0 0 120 120"><path d="M20 26a12 12 0 0 1 12-12h56a12 12 0 0 1 12 12v40a12 12 0 0 1-12 12H56L36 96V78h-4a12 12 0 0 1-12-12z" fill="#FFFFFF" stroke="#006283" stroke-width="5" stroke-linejoin="round"/><path d="M60 32v20" stroke="#F5821F" stroke-width="7" stroke-linecap="round"/><circle cx="60" cy="64" r="4.5" fill="#F5821F"/></svg></div>
-            <div class="canal-pie"><span class="canal-nombre">Reportar un problema</span><span class="canal-dato">Pago, checadas, uniforme…</span></div>
-          </button>
-
-          <button class="canal" data-ir="comunicados">
-            <div class="vistazo comunicado" aria-hidden="true">
-              <svg viewBox="0 0 200 150" preserveAspectRatio="xMidYMid slice">
-                <rect width="200" height="150" fill="#006283"/>
-                <path d="M0 14 Q100 34 200 14" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>
-                <g>
-                  <path d="M8 16h22v22l-11 7-11-7z" fill="#F5821F"/><path d="M36 20h22v22l-11 7-11-7z" fill="#FAA519"/><path d="M64 23h22v22l-11 7-11-7z" fill="#BED62F"/><path d="M92 24h22v22l-11 7-11-7z" fill="#FFFFFF"/><path d="M120 23h22v22l-11 7-11-7z" fill="#FFFFFF"/><path d="M148 20h22v22l-11 7-11-7z" fill="#F5821F"/><path d="M176 16h22v22l-11 7-11-7z" fill="#FAA519"/>
-                </g>
-                <g fill="#006283"><circle cx="19" cy="28" r="3"/><circle cx="47" cy="32" r="3"/><circle cx="75" cy="35" r="3"/><circle cx="103" cy="36" r="3"/><circle cx="131" cy="35" r="3"/><circle cx="159" cy="32" r="3"/><circle cx="187" cy="28" r="3"/></g>
-                <text x="100" y="92" text-anchor="middle" fill="#fff" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="25">Posada navideña</text>
-                <text x="100" y="114" text-anchor="middle" fill="#E6F2F5" font-family="Roboto, Arial, sans-serif" font-weight="700" font-size="13">Viernes 18 de diciembre, comedor</text>
-              </svg>
-            </div>
-            <div class="canal-pie" style="padding-top:5%"><span class="canal-nombre">Comunicados</span><span class="canal-dato" id="canal-com-dato">3 nuevos para ti</span></div>
-          </button>
-
-          <button class="canal" data-ir="datos">
-            <div class="vistazo"><span class="foto foto-canal"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span></div>
-            <div class="canal-pie"><span class="canal-nombre">Mis datos</span><span class="canal-dato">Puesto, turno, antigüedad</span></div>
-          </button>
+        <div class="paginas" id="paginas">
+        <div class="canales" aria-label="Página 1">
+          <button class="canal" data-ir="vacaciones"><span class="canal-ic"><svg><use href="#i-sol"/></svg></span><span class="canal-nombre">Solicitar vacaciones</span><span class="canal-dato" id="canal-vac-dato"><b>12</b> días disponibles</span></button>
+          <button class="canal" data-ir="recibos"><span class="insignia">Nuevo</span><span class="canal-ic"><svg><use href="#i-dinero"/></svg></span><span class="canal-nombre">Recibos de nómina</span><span class="canal-dato">Quincena 21 disponible</span></button>
+          <button class="canal" data-ir="cartas"><span class="canal-ic"><svg><use href="#i-doc"/></svg></span><span class="canal-nombre">Cartas y constancias</span><span class="canal-dato">Impresión inmediata</span></button>
+          <button class="canal" data-ir="problema"><span class="insignia" id="canal-prob-ins">1 en revisión</span><span class="canal-ic"><svg><use href="#i-chat"/></svg></span><span class="canal-nombre">Reportar incidencia</span><span class="canal-dato">Pago, checadas o uniforme</span></button>
+          <button class="canal" data-ir="comedor"><span class="canal-ic"><svg><use href="#i-plato"/></svg></span><span class="canal-nombre">Comedor</span><span class="canal-dato" id="canal-comedor-dato">Menú del día</span></button>
+          <button class="canal" data-ir="solicitudes"><span class="canal-ic"><svg><use href="#i-lista"/></svg></span><span class="canal-nombre">Mis solicitudes</span><span class="canal-dato">Estado de tus trámites</span></button>
+          <button class="canal" data-ir="datos"><span class="canal-ic"><svg><use href="#i-gafete"/></svg></span><span class="canal-nombre">Mis datos</span><span class="canal-dato">Puesto, turno y antigüedad</span></button>
+          <button class="canal" data-acceso="Caja de ahorro"><span class="canal-ic"><svg><use href="#i-moneda"/></svg></span><span class="canal-nombre">Caja de ahorro</span><span class="canal-dato">Saldo y préstamos</span></button>
+          <button class="canal" data-ir="ayuda"><span class="canal-ic"><svg><use href="#i-ayuda"/></svg></span><span class="canal-nombre">Ayuda</span><span class="canal-dato">Preguntas frecuentes</span></button>
         </div>
+        <!-- Las demás páginas (accesos directos) se arman desde ACCESOS -->
+        </div>
+        <nav class="paginador" aria-label="Más opciones">
+          <button class="pag-flecha" id="pag-btn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18l12 12 12-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="pag-txt">Más opciones</span></button>
+          <div class="pag-puntos" id="pag-puntos"></div>
+        </nav>
       </div>
 
       <!-- Vacaciones -->
       <div class="vista" id="v-vacaciones"></div>
 
-      <!-- Recibos, cartas, reportes, comunicados, datos, solicitudes, accesos, ayuda -->
+      <!-- Recibos, cartas, reportes, datos, solicitudes, accesos, ayuda -->
       <div class="vista" id="v-gen"></div>
     </main>
 
     <div class="dock" style="grid-area: dock">
       <div class="dock-esq izq"><svg><use href="#esquina"/></svg><button class="redondo" id="btn-inicio"><svg><use href="#i-casa"/></svg>Inicio</button></div>
-      <div class="dock-centro"><div class="reloj num" data-reloj>--:--</div><div class="fecha" data-fecha></div></div>
+      <!-- Cinta de avisos que pasa por debajo del reloj -->
+      <div class="dock-centro cinta" id="cinta">
+        <div class="cinta-ventana" aria-label="Avisos"><div class="cinta-pista" id="cinta-pista"></div></div>
+        <div class="puente"><div class="reloj num" data-reloj>--:--</div><div class="fecha" data-fecha></div></div>
+      </div>
       <div class="dock-esq der"><svg><use href="#esquina"/></svg><button class="redondo salir" id="btn-salir"><svg><use href="#i-salir"/></svg>Salir</button></div>
     </div>
   </section>
 </div>
 
 <div class="aviso" id="aviso" role="status"></div>
+
+<!-- Cartel abierto (se abre al tocar un cartel del carrusel) -->
+<div class="cartel-abierto" id="cartel-abierto" hidden role="dialog" aria-modal="true" aria-labelledby="cartel-t">
+  <div class="cartel-caja">
+    <img id="cartel-img" alt="">
+    <div><h2 id="cartel-t"></h2><p id="cartel-f"></p><button class="boton" id="cartel-cerrar">Cerrar</button></div>
+  </div>
+</div>
 
 <script>
 (() => {
@@ -806,7 +872,7 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   }
   reloj(); setInterval(reloj, 15000);
 
-  // Fondo de marca: si la imagen no carga, se queda el fondo de rayas
+  // Fondo de marca: si la imagen no carga, se queda el fondo liso
   const fondo = new Image();
   fondo.onload = () => document.body.classList.add("con-fondo");
   fondo.src = "assets/fondo-visteon.jpg";
@@ -847,12 +913,12 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
       if (i < valor.length) s.innerHTML = esPin ? '<span class="punto"></span>' : valor[i];
       c.appendChild(s);
     }
-    $("#login-titulo").textContent = esPin ? "Ahora tu PIN de 4 números" : "Hola. ¿Cuál es tu número de empleado?";
-    $("#login-sub").textContent = esPin ? "Nadie más lo ve. Tapa la pantalla con tu mano si quieres." : "Escríbelo con el teclado de la pantalla.";
+    $("#login-titulo").textContent = esPin ? "Ingresa tu PIN de 4 dígitos" : "Ingresa tu número de empleado";
+    $("#login-sub").textContent = esPin ? "Tu PIN es personal y confidencial." : "Utiliza el teclado en pantalla.";
     $("#campo-titulo").textContent = esPin ? "PIN" : "Número de empleado";
     $("#login-quien").hidden = !esPin;
     $("#ayuda-gafete").hidden = esPin;
-    okLogin.textContent = esPin ? "Entrar" : "Seguir";
+    okLogin.textContent = esPin ? "Entrar" : "Continuar";
     okLogin.disabled = valor.length < (esPin ? 4 : 1);
   }
   okLogin = teclado($("#teclado-login"), {
@@ -871,7 +937,7 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     onOk: () => { if (st.paso === 1) { st.paso = 2; pintarLogin(); } else entrar(); },
   });
   function entrar() {
-    if (st.pin.length < 4) { $("#login-error").textContent = "Faltan números en tu PIN."; return; }
+    if (st.pin.length < 4) { $("#login-error").textContent = "El PIN debe tener 4 dígitos."; return; }
     st.logged = true; st.restante = SESION_SEG; location.hash = "#inicio";
   }
   function salir(msg) {
@@ -892,10 +958,10 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   setInterval(() => {
     if (!st.logged) return;
     st.restante--;
-    if (st.restante <= 0) return salir("Cerramos tu sesión para cuidar tus datos.");
+    if (st.restante <= 0) return salir("La sesión se cerró por inactividad.");
     const m = Math.floor(st.restante / 60), s = String(st.restante % 60).padStart(2, "0");
     $("#sesion-t").textContent = `${m}:${s}`;
-    $("#anillo").style.strokeDashoffset = 163.4 * (1 - st.restante / SESION_SEG);
+    $("#anillo").style.strokeDashoffset = 157.1 * (1 - st.restante / SESION_SEG);
     $("#anillo").style.stroke = st.restante <= 20 ? "#D64541" : "#006283";
   }, 1000);
   ["pointerdown", "keydown"].forEach(ev => document.addEventListener(ev, () => {
@@ -905,28 +971,39 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   // ---------- Router ----------
   function ruta() {
     const r = (location.hash || "#login").slice(1);
+    cerrarCartel(); cerrarYo();
     if (r !== "login" && !st.logged) { st.logged = true; st.restante = SESION_SEG; }   // demo: entrar directo por enlace
     document.body.classList.toggle("en-app", r !== "login");
+    document.body.dataset.ruta = r === "login" || r === "vacaciones" || PANTALLAS[r] ? r : "inicio";
     $("#s-login").classList.toggle("on", r === "login");
     $("#s-app").classList.toggle("on", r !== "login");
-    if (r === "login") { pintarLogin(); return; }
+    if (r === "login") { pintarLogin(); st.cinta = false; detenerCinta(); return; }
+    if (!st.cinta) { st.cinta = true; requestAnimationFrame(pintarCinta); }   // se arma al entrar, no en cada pantalla
     const gen = PANTALLAS[r];
     $("#v-inicio").classList.toggle("on", !gen && r !== "vacaciones");
     $("#v-vacaciones").classList.toggle("on", r === "vacaciones");
     $("#v-gen").classList.toggle("on", !!gen);
-    $$(".rail-btn").forEach(b => b.classList.toggle("on", b.dataset.ir === r));
     const tit = $("#titulo-vista");
-    if (r === "vacaciones") { tit.innerHTML = "Pedir vacaciones<small>Elige tus días en el calendario</small>"; pintarVac(); }
+    if (r === "vacaciones") { tit.innerHTML = "Solicitar vacaciones<small>Selecciona las fechas en el calendario</small>"; pintarVac(); }
     else if (gen) {
       tit.innerHTML = `${gen.t}<small>${gen.s}</small>`;
       gen.entrar?.();
       gen.pintar($("#v-gen"));
       $("#v-gen").scrollTop = 0;
     }
-    else { tit.innerHTML = `${saludo()}, María<small>¿Qué quieres hacer hoy?</small>`; pintarCanales(); }
+    else { tit.innerHTML = `${saludo()}, María<small>Selecciona una opción</small>`; pintarCanales(); paginas.scrollTop = 0; pintarPaginador(); }
   }
   function saludo() { const h = new Date().getHours(); return h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches"; }
   window.addEventListener("hashchange", ruta);
+
+  // Datos de la persona: el botón de arriba se expande hacia abajo
+  function cerrarYo() { $("#yo-caja").classList.remove("abierta"); $("#yo-btn").setAttribute("aria-expanded", "false"); }
+  $("#yo-btn").addEventListener("click", () => {
+    const abierta = $("#yo-caja").classList.toggle("abierta");
+    $("#yo-btn").setAttribute("aria-expanded", String(abierta));
+  });
+  document.addEventListener("pointerdown", e => { if (!e.target.closest("#yo-caja")) cerrarYo(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarYo(); });
 
   // Entrar a un canal con zoom
   function abrir(btn, destino) {
@@ -948,15 +1025,11 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     const p = e.target.closest("[data-pronto]"); if (p) aviso(`"${p.dataset.pronto}" llega en la siguiente maqueta.`);
   });
   $("#btn-inicio").addEventListener("click", () => { st.vStep = st.vStep === "enviada" ? "elegir" : st.vStep; location.hash = "#inicio"; });
-  $("#btn-salir").addEventListener("click", () => salir("Listo. Cerraste tu sesión."));
+  $("#btn-salir").addEventListener("click", () => salir("Sesión cerrada."));
 
   function pintarCanales() {
-    $("#canal-vac-num").innerHTML = `${disponibles()}<small>días libres</small>`;
-    $("#canal-vac-dato").innerHTML = st.enviada
-      ? `<b>${rangoCorto(st.enviada.ini, st.enviada.fin)}</b> en revisión`
-      : `De ${TOTAL_ANIO} que te tocan este año`;
-    const nuevos = COMUNICADOS.filter(c => !st.leidos.has(c.id)).length;
-    $("#canal-com-dato").textContent = nuevos ? `${nuevos} ${nuevos === 1 ? "nuevo" : "nuevos"} para ti` : "Ya los viste todos";
+    $("#canal-vac-dato").innerHTML = `<b>${disponibles()}</b> días disponibles`;
+    $("#canal-comedor-dato").textContent = `Hoy: ${MENU[HOY_MENU].f1}`;
     const abiertos = st.tickets.filter(t => t.estado === "espera").length;
     const ins = $("#canal-prob-ins"); ins.hidden = !abiertos; ins.textContent = `${abiertos} en revisión`;
   }
@@ -991,7 +1064,7 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     return mesA === mesB ? `${a.getDate()}–${b.getDate()} ${mesB}` : `${a.getDate()} ${mesA}–${b.getDate()} ${mesB}`;
   }
 
-  function pasos(actual, nombres = ["Elige tus días", "Revisa y firma", "Listo"]) {
+  function pasos(actual, nombres = ["Seleccionar fechas", "Revisar y firmar", "Enviada"]) {
     return `<div class="pasos">${nombres.map((n, i) => {
       const cls = i + 1 < actual ? "hecho" : i + 1 === actual ? "on" : "";
       return `${i ? '<span class="paso-linea"></span>' : ""}<span class="paso ${cls}"><i>${i + 1 < actual ? "✓" : i + 1}</i>${n}</span>`;
@@ -1039,13 +1112,13 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     }
 
     let caja, valido = false;
-    if (!sel) caja = `<div class="eleccion"><span class="grande">Toca el primer día que quieres descansar</span><span class="chico">Luego toca el último. Domingos y días festivos no se cuentan.</span></div>`;
-    else if (sel.bloq.length) caja = `<div class="eleccion error"><span class="grande">Del 28 al 30 de diciembre hay inventario y nadie puede salir.</span><span class="chico">Elige otras fechas. Toca un día para empezar de nuevo.</span></div>`;
-    else if (sel.n === 0) caja = `<div class="eleccion error"><span class="grande">Esos días ya son de descanso.</span><span class="chico">Elige al menos un día de trabajo.</span></div>`;
-    else if (sel.n > disp) caja = `<div class="eleccion error"><span class="grande">Elegiste ${sel.n} días y te quedan ${disp}.</span><span class="chico">Quita ${sel.n - disp} ${sel.n - disp === 1 ? "día" : "días"} para poder seguir.</span></div>`;
+    if (!sel) caja = `<div class="eleccion"><span class="grande">Selecciona el primer día de vacaciones</span><span class="chico">Después selecciona el último. Los domingos y días festivos no se descuentan.</span></div>`;
+    else if (sel.bloq.length) caja = `<div class="eleccion error"><span class="grande">Del 28 al 30 de diciembre hay inventario; no se autorizan vacaciones.</span><span class="chico">Selecciona otras fechas.</span></div>`;
+    else if (sel.n === 0) caja = `<div class="eleccion error"><span class="grande">Las fechas seleccionadas son días de descanso.</span><span class="chico">Selecciona al menos un día laboral.</span></div>`;
+    else if (sel.n > disp) caja = `<div class="eleccion error"><span class="grande">Seleccionaste ${sel.n} días y tienes ${disp} disponibles.</span><span class="chico">Reduce ${sel.n - disp} ${sel.n - disp === 1 ? "día" : "días"} para continuar.</span></div>`;
     else {
       valido = true;
-      caja = `<div class="eleccion"><span class="chico">${st.fin ? "Elegiste" : "Elegiste 1 día. Toca otro para hacerlo más largo."}</span><span class="grande">${rangoCorto(sel.ini, sel.fin)}: ${sel.n} ${sel.n === 1 ? "día" : "días"}</span><span class="chico">Regresas el ${largo(regreso(sel.fin))}</span></div>`;
+      caja = `<div class="eleccion"><span class="chico">${st.fin ? "Fechas seleccionadas" : "1 día seleccionado. Selecciona otro día para ampliar el periodo."}</span><span class="grande">${rangoCorto(sel.ini, sel.fin)}: ${sel.n} ${sel.n === 1 ? "día" : "días"}</span><span class="chico">Regreso: ${largo(regreso(sel.fin))}</span></div>`;
     }
 
     v.innerHTML = `
@@ -1065,19 +1138,19 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
       </section>
       <aside class="panel lado" aria-label="Tu saldo">
         <div>
-          <h3>Tus días este año</h3>
-          <div class="saldo-num num"><b>${disp - elegidos}</b><span>${sel && valido ? "te quedarían" : "te quedan"}</span></div>
+          <h3>Saldo del año</h3>
+          <div class="saldo-num num"><b>${disp - elegidos}</b><span>${sel && valido ? "quedarían" : "disponibles"}</span></div>
           <div class="puntos">${puntos}</div>
-          <div class="leyenda"><span><i style="background:#E7E9E3"></i>Usados</span><span><i style="background:#006283"></i>Elegidos</span><span><i style="background:#DDEEF2;border:2px solid #A9D2DC"></i>Libres</span></div>
+          <div class="leyenda"><span><i style="background:#E7E9E3"></i>Usados</span><span><i style="background:#006283"></i>Seleccionados</span><span><i style="background:#DDEEF2;border:2px solid #A9D2DC"></i>Disponibles</span></div>
         </div>
         ${caja}
         <div class="historial">
-          <h3>Tus últimas solicitudes</h3>
+          <h3>Solicitudes anteriores</h3>
           <div class="sol"><span><b>8–11 sep</b>4 días</span><span class="estado ok">Aprobada</span></div>
         </div>
         <div class="empuje">
-          <button class="boton" id="a-revisar" ${valido ? "" : "disabled"}>Revisar mi solicitud</button>
-          ${sel ? '<button class="boton claro" id="limpiar">Borrar fechas</button>' : ""}
+          <button class="boton" id="a-revisar" ${valido ? "" : "disabled"}>Revisar solicitud</button>
+          ${sel ? '<button class="boton claro" id="limpiar">Limpiar fechas</button>' : ""}
         </div>
       </aside>`;
 
@@ -1105,18 +1178,18 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
         ${pasos(2)}
         <div class="revisar-cuerpo">
           <div class="resumen">
-            <h2>¿Todo bien con estas fechas?</h2>
+            <h2>Confirma tu solicitud</h2>
             <div class="renglones">
-              <div class="renglon"><span>Sales</span><b>${largo(sel.ini)}</b></div>
+              <div class="renglon"><span>Primer día</span><b>${largo(sel.ini)}</b></div>
               <div class="renglon"><span>Último día</span><b>${largo(sel.fin)}</b></div>
-              <div class="renglon"><span>Regresas</span><b>${largo(regreso(sel.fin))}</b></div>
-              <div class="renglon"><span>Días que usas</span><b class="num">${sel.n}</b></div>
-              <div class="renglon"><span>Te quedarán</span><b class="num">${disponibles() - sel.n} días</b></div>
+              <div class="renglon"><span>Regreso</span><b>${largo(regreso(sel.fin))}</b></div>
+              <div class="renglon"><span>Días solicitados</span><b class="num">${sel.n}</b></div>
+              <div class="renglon"><span>Saldo restante</span><b class="num">${disponibles() - sel.n} días</b></div>
             </div>
             <button class="boton claro" id="corregir" style="max-width:320px"><svg><use href="#i-izq"/></svg>Cambiar fechas</button>
           </div>
           <div class="firma">
-            <p class="campo-titulo">Firma con tu PIN para enviar</p>
+            <p class="campo-titulo">Firma con tu PIN para enviar la solicitud</p>
             <div class="casillas pin num">${casillas}</div>
             <div class="teclado" id="teclado-firma"></div>
           </div>
@@ -1140,20 +1213,20 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     v.innerHTML = `
       <section class="panel listo anim" style="grid-column: 1 / -1">
         <svg class="palomita" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="72"/><path d="M45 78l20 20 42-44"/></svg>
-        <h2>Tu solicitud se envió</h2>
+        <h2>Solicitud enviada</h2>
         <div class="folio">Folio<b class="num">${e.folio}</b></div>
-        <p>${rangoCorto(e.ini, e.fin)}, ${e.dias} ${e.dias === 1 ? "día" : "días"}. RH la revisa y aquí mismo verás si te la aprueban.</p>
+        <p>${rangoCorto(e.ini, e.fin)}, ${e.dias} ${e.dias === 1 ? "día" : "días"}. RH revisará tu solicitud. Puedes consultar el estado en Mis solicitudes.</p>
         <div class="acciones">
-          <button class="boton" id="fin-inicio"><svg><use href="#i-casa"/></svg>Volver al inicio</button>
-          <button class="boton claro" id="fin-salir"><svg><use href="#i-salir"/></svg>Terminar y salir</button>
+          <button class="boton" id="fin-inicio"><svg><use href="#i-casa"/></svg>Ir al inicio</button>
+          <button class="boton claro" id="fin-salir"><svg><use href="#i-salir"/></svg>Cerrar sesión</button>
         </div>
       </section>`;
     $("#fin-inicio", v).addEventListener("click", () => { st.vStep = "elegir"; location.hash = "#inicio"; });
-    $("#fin-salir", v).addEventListener("click", () => salir("Listo. Cerraste tu sesión."));
+    $("#fin-salir", v).addEventListener("click", () => salir("Sesión cerrada."));
   }
 
   // =========================================================
-  // Recibos, cartas, reportes, comunicados, datos, solicitudes,
+  // Recibos, cartas, reportes, carteles, datos, solicitudes,
   // accesos directos y ayuda. Todos los datos son de ejemplo.
   // =========================================================
   const dinero = n => n.toLocaleString("es-MX", { style: "currency", currency: "MXN" });
@@ -1162,138 +1235,105 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   const cerca = (e, sel) => e.target.closest(sel);
   const palomita = `<svg class="palomita" viewBox="0 0 150 150" aria-hidden="true"><circle cx="75" cy="75" r="72"/><path d="M45 78l20 20 42-44"/></svg>`;
 
-  // ---- Mis recibos ----
+  // ---- Recibos de nómina: un botón por quincena, sin vista previa. El PDF se genera al imprimir. ----
   const RECIBOS = [
-    { q: 21, del: "1 al 15 de noviembre", pago: "13 nov", nuevo: true,
-      perc: [["Sueldo, 15 días", 6300], ["Tiempo extra doble, 4 horas", 420], ["Premio de asistencia", 630], ["Premio de puntualidad", 630]],
-      ded: [["ISR", 520.30], ["IMSS", 168.45], ["Fondo de ahorro", 315]] },
-    { q: 20, del: "16 al 31 de octubre", pago: "30 oct",
-      perc: [["Sueldo, 16 días", 6720], ["Premio de asistencia", 672], ["Premio de puntualidad", 672]],
-      ded: [["ISR", 548.10], ["IMSS", 179.68], ["Fondo de ahorro", 336]] },
-    { q: 19, del: "1 al 15 de octubre", pago: "15 oct",
-      perc: [["Sueldo, 14 días (1 falta)", 5880], ["Premio de puntualidad", 588]],
-      ded: [["ISR", 410.22], ["IMSS", 157.22], ["Fondo de ahorro", 294]] },
-    { q: 18, del: "16 al 30 de septiembre", pago: "30 sep",
-      perc: [["Sueldo, 15 días", 6300], ["Premio de asistencia", 630], ["Premio de puntualidad", 630]],
-      ded: [["ISR", 492.65], ["IMSS", 168.45], ["Fondo de ahorro", 315]] },
-    { q: 17, del: "1 al 15 de septiembre", pago: "15 sep",
-      perc: [["Sueldo, 15 días", 6300], ["Prima vacacional, 4 días", 420], ["Premio de asistencia", 630], ["Premio de puntualidad", 630]],
-      ded: [["ISR", 520.30], ["IMSS", 168.45], ["Fondo de ahorro", 315]] },
+    { q: 21, del: "1 al 15 de noviembre", pago: "13 nov", nuevo: true },
+    { q: 20, del: "16 al 31 de octubre", pago: "30 oct" },
+    { q: 19, del: "1 al 15 de octubre", pago: "15 oct" },
+    { q: 18, del: "16 al 30 de septiembre", pago: "30 sep" },
+    { q: 17, del: "1 al 15 de septiembre", pago: "15 sep" },
   ];
-  const neto = r => suma(r.perc) - suma(r.ded);
-  st.recibo = 0; st.montos = false;
+  st.impreso = null;
+
+  function impresion(titulo, detalle, volver) {
+    return `<section class="panel listo anim">${palomita}
+      <h2>${titulo}</h2>
+      <p>${detalle}</p>
+      <div class="acciones">
+        <button class="boton claro" id="${volver}">${ico("i-izq")}Imprimir otro</button>
+        <button class="boton" id="doc-inicio">${ico("i-casa")}Ir al inicio</button>
+      </div></section>`;
+  }
 
   function pRecibos(v) {
-    const r = RECIBOS[st.recibo];
-    const lineas = a => a.map(([n, m]) => `<div class="linea"><span>${n}</span><b class="num monto">${dinero(m)}</b></div>`).join("");
-    v.innerHTML = `<div class="dos ${st.montos ? "" : "oculto"}">
-      <section class="panel panel-pad">
-        <h2 class="sub">Tus quincenas</h2>
-        <div class="filas">${RECIBOS.map((x, i) => `
-          <button class="fila ${i === st.recibo ? "on" : ""}" data-recibo="${i}">
+    if (st.impreso?.tipo === "recibo") {
+      const r = RECIBOS.find(x => x.q === st.impreso.q);
+      v.innerHTML = impresion("Imprimiendo recibo", `Quincena ${r.q}, del ${r.del}. Recógelo en la bandeja de la impresora del kiosco.`, "otro-doc");
+    } else {
+      v.innerHTML = `<div class="documentos">
+        <div class="filas">${RECIBOS.map(x => `
+          <button class="fila doc" data-recibo="${x.q}">
             <span class="ic">${ico("i-doc")}</span>
-            <span class="txt"><b>Quincena ${x.q}</b><span>Del ${x.del}</span></span>
-            <span class="der num"><span class="monto">${dinero(neto(x))}</span>${x.nuevo ? '<span class="chip-nuevo">Nuevo</span>' : ""}</span>
+            <span class="txt"><b>Quincena ${x.q}</b><span>Del ${x.del}. Pagada el ${x.pago}</span></span>
+            ${x.nuevo ? '<span class="chip-nuevo">Nuevo</span>' : ""}
+            <span class="imprimir">${ico("i-impresora")}Imprimir</span>
           </button>`).join("")}</div>
-        <p class="nota-saldo">Aquí ves las últimas 5 quincenas. Los recibos más viejos los pides en RH.</p>
-      </section>
-      <section class="panel panel-pad">
-        <div class="cabeza-fila">
-          <h2 class="sub">Quincena ${r.q}</h2>
-          <button class="boton claro chico" id="ver-montos">${ico(st.montos ? "i-ojo-no" : "i-ojo")}${st.montos ? "Tapar cantidades" : "Ver cantidades"}</button>
-        </div>
-        <div class="papel">
-          <div class="papel-cab"><span>Del ${r.del}</span><span>Pagado el ${r.pago}</span></div>
-          <h4>Lo que ganaste</h4>${lineas(r.perc)}
-          <h4>Lo que se descontó</h4>${lineas(r.ded)}
-          <div class="linea total"><span>Te depositamos</span><b class="num monto">${dinero(neto(r))}</b></div>
-        </div>
-        ${st.montos ? "" : '<p class="nota-saldo">Las cantidades están tapadas para que nadie más las vea. Toca "Ver cantidades".</p>'}
-        <button class="boton" id="imprimir-recibo">${ico("i-impresora")}Imprimir recibo</button>
-      </section>
-    </div>`;
+        <p class="nota-saldo">Se muestran las últimas 5 quincenas. Los recibos anteriores se solicitan en RH.</p>
+      </div>`;
+    }
     v.onclick = e => {
       const b = cerca(e, "[data-recibo]");
-      if (b) { st.recibo = +b.dataset.recibo; RECIBOS[st.recibo].nuevo = false; return pRecibos(v); }
-      if (cerca(e, "#ver-montos")) { st.montos = !st.montos; return pRecibos(v); }
-      if (cerca(e, "#imprimir-recibo")) aviso("Maqueta: aquí sale impreso en la impresora del kiosco.");
+      if (b) { const q = +b.dataset.recibo; RECIBOS.find(x => x.q === q).nuevo = false; st.impreso = { tipo: "recibo", q }; return pRecibos(v); }
+      if (cerca(e, "#otro-doc")) { st.impreso = null; return pRecibos(v); }
+      if (cerca(e, "#doc-inicio")) { st.impreso = null; location.hash = "#inicio"; }
     };
   }
 
-  // ---- Cartas y constancias ----
+  // ---- Cartas y constancias: un botón por documento, sin vista previa ----
   const CARTAS = [
-    { id: "trabajo", n: "Carta de trabajo", d: "Para el banco, una renta o la escuela", t: "Sale al momento", ic: "i-doc" },
-    { id: "sueldo", n: "Carta con sueldo", d: "Como la de trabajo, con tu salario diario", t: "RH la revisa. Lista en 1 día hábil", ic: "i-dinero", rh: true },
-    { id: "retenciones", n: "Constancia de retenciones 2025", d: "Para tu declaración anual ante el SAT", t: "Sale al momento", ic: "i-moneda" },
+    { id: "trabajo", n: "Carta de trabajo", d: "Para banco, arrendamiento o escuela", t: "Impresión inmediata", ic: "i-doc" },
+    { id: "sueldo", n: "Carta con sueldo", d: "Incluye el salario diario", t: "Requiere validación de RH (1 día hábil)", ic: "i-dinero", rh: true },
+    { id: "retenciones", n: "Constancia de retenciones 2025", d: "Para la declaración anual ante el SAT", t: "Impresión inmediata", ic: "i-moneda" },
   ];
-  st.carta = "trabajo"; st.cartas = [];
-
-  function textoCarta(id) {
-    const fecha = fmt(HOY, { day: "numeric", month: "long", year: "numeric" });
-    const cab = `<div class="carta-cab"><span class="logo-hueco">Logo de la empresa</span><span>${fecha}</span></div>`;
-    const firma = `<div class="carta-firma"><span></span><b>Laura Méndez Ortiz</b>Recursos Humanos</div>`;
-    if (id === "retenciones") return cab + `
-      <h4>Constancia de sueldos y retenciones, ejercicio 2025</h4>
-      <p>María Guadalupe Hernández Ruiz. RFC HERG••••••••</p>
-      <div class="linea"><span>Ingresos del año</span><b class="num">${dinero(158940)}</b></div>
-      <div class="linea"><span>Ingresos exentos</span><b class="num">${dinero(9412)}</b></div>
-      <div class="linea"><span>ISR que se te retuvo</span><b class="num">${dinero(10875.40)}</b></div>
-      <p class="chiquito">Se imprime con el sello digital de la empresa.</p>` + firma;
-    const sueldo = id === "sueldo" ? `, con un salario diario de <b>$420.00</b> (cuatrocientos veinte pesos 00/100 M.N.)` : "";
-    return cab + `
-      <p>A quien corresponda:</p>
-      <p>Hacemos constar que <b>María Guadalupe Hernández Ruiz</b>, con número de empleado 004218, trabaja en esta empresa desde el <b>14 de marzo de 2023</b> como <b>Operadora de ensamble</b> en el turno matutino, con contrato por tiempo indeterminado${sueldo}.</p>
-      <p>Se extiende la presente a petición de la interesada, para los fines que le convengan.</p>` + firma;
-  }
+  st.cartas = []; st.cartaRH = null;
 
   function pCartas(v) {
-    const c = CARTAS.find(x => x.id === st.carta);
-    const pedida = st.cartas.find(x => x.id === c.id);
-    const accion = !c.rh
-      ? `<button class="boton" id="imprimir-carta">${ico("i-impresora")}Imprimir</button>`
-      : pedida
-        ? `<div class="eleccion"><span class="grande">Ya la pediste. Folio ${pedida.folio}</span><span class="chico">Pásala a recoger a RH mañana después de las 12:00.</span></div>`
-        : `<button class="boton" id="pedir-carta">${ico("i-chat")}Pedírsela a RH</button>`;
-    v.innerHTML = `<div class="dos">
-      <section class="panel panel-pad">
-        <h2 class="sub">¿Cuál necesitas?</h2>
-        <div class="filas">${CARTAS.map(x => `
-          <button class="fila ${x.id === c.id ? "on" : ""}" data-carta="${x.id}">
-            <span class="ic">${ico(x.ic)}</span>
-            <span class="txt"><b>${x.n}</b><span>${x.d}</span><span class="tiempo ${x.rh ? "rh" : ""}">${x.t}</span></span>
-          </button>`).join("")}</div>
-      </section>
-      <section class="panel panel-pad">
-        <div class="papel carta">${textoCarta(c.id)}</div>
-        <p class="nota-saldo">¿Algún dato está mal? No la imprimas: <button class="enlace" data-ir="problema" data-cat="datos">avísale a RH</button>.</p>
-        ${accion}
-      </section>
-    </div>`;
+    const imp = st.impreso?.tipo === "carta" ? CARTAS.find(x => x.id === st.impreso.id) : null;
+    const rh = st.cartaRH ? CARTAS.find(x => x.id === st.cartaRH) : null;
+    const pedida = rh && st.cartas.find(x => x.id === rh.id);
+    if (imp) v.innerHTML = impresion("Imprimiendo documento", `${imp.n}. Recógelo en la bandeja de la impresora del kiosco.`, "otro-doc");
+    else if (pedida) v.innerHTML = `<section class="panel listo anim">${palomita}
+        <h2>Solicitud enviada</h2>
+        <div class="folio">Folio<b class="num">${pedida.folio}</b></div>
+        <p>${rh.n}. Estará disponible en RH mañana después de las 12:00.</p>
+        <div class="acciones"><button class="boton claro" id="otro-doc">${ico("i-izq")}Otro documento</button><button class="boton" id="doc-inicio">${ico("i-casa")}Ir al inicio</button></div></section>`;
+    else if (rh) v.innerHTML = `<section class="panel listo">
+        <span class="ic grande-ic">${ico(rh.ic)}</span>
+        <h2>¿Solicitar ${rh.n.toLowerCase()}?</h2>
+        <p>RH valida los datos antes de entregarla. Estará lista en 1 día hábil.</p>
+        <div class="acciones"><button class="boton claro" id="otro-doc">Cancelar</button><button class="boton" id="pedir-carta">${ico("i-chat")}Solicitar a RH</button></div></section>`;
+    else v.innerHTML = `<div class="documentos">
+        <div class="opciones">${CARTAS.map(x => `
+          <button class="opcion" data-carta="${x.id}"><span class="ic">${ico(x.ic)}</span><b>${x.n}</b><span>${x.d}</span><span class="tiempo ${x.rh ? "rh" : ""}">${x.t}</span></button>`).join("")}</div>
+        <button class="boton claro chico" data-ir="problema" data-cat="datos">${ico("i-chat")}Reportar un dato incorrecto</button>
+      </div>`;
     v.onclick = e => {
       const b = cerca(e, "[data-carta]");
-      if (b) { st.carta = b.dataset.carta; return pCartas(v); }
-      if (cerca(e, "#imprimir-carta")) aviso("Maqueta: aquí sale impresa en la impresora del kiosco.");
-      if (cerca(e, "#pedir-carta")) { st.cartas.push({ id: c.id, n: c.n, folio: "CAR-0" + (400 + Math.floor(Math.random() * 90)) }); pCartas(v); }
+      if (b) { const c = CARTAS.find(x => x.id === b.dataset.carta); if (c.rh) st.cartaRH = c.id; else st.impreso = { tipo: "carta", id: c.id }; return pCartas(v); }
+      if (cerca(e, "#pedir-carta")) { st.cartas.push({ id: rh.id, n: rh.n, folio: "CAR-0" + (400 + Math.floor(Math.random() * 90)) }); return pCartas(v); }
+      if (cerca(e, "#otro-doc")) { st.impreso = null; st.cartaRH = null; return pCartas(v); }
+      if (cerca(e, "#doc-inicio")) { st.impreso = null; st.cartaRH = null; location.hash = "#inicio"; }
     };
   }
 
-  // ---- Reportar un problema (árbol de decisiones, sin IA) ----
+  // ---- Reportar incidencia (árbol de decisiones, sin IA) ----
+  const BANCO = "Cambio de cuenta bancaria";
   const TEMAS = [
-    { id: "pago", n: "Mi pago", ic: "i-dinero", subs: ["Me pagaron de menos", "No me llegó el depósito", "No entiendo un descuento", "Me falta tiempo extra"] },
-    { id: "checadas", n: "Mis checadas", ic: "i-reloj", subs: ["Me falta una checada", "Checó mal la hora", "Me pusieron falta y sí vine"] },
-    { id: "vacaciones", n: "Vacaciones", ic: "i-sol", subs: ["Mi saldo de días está mal", "Mi solicitud no avanza", "Quiero cancelar una solicitud"] },
-    { id: "uniforme", n: "Uniforme y equipo", ic: "i-playera", subs: ["Necesito uniforme nuevo", "Necesito zapatos de seguridad", "Perdí mi gafete"] },
-    { id: "datos", n: "Mis datos", ic: "i-gafete", subs: ["Mi nombre está mal escrito", "Cambié de domicilio", "Cambié de cuenta de banco"] },
-    { id: "otro", n: "Otra cosa", ic: "i-mas", subs: ["Quiero hablar con alguien de RH"] },
+    { id: "pago", n: "Pago", ic: "i-dinero", subs: ["Pago incompleto", "Depósito no recibido", "Duda sobre un descuento", "Falta pago de tiempo extra"] },
+    { id: "checadas", n: "Checadas", ic: "i-reloj", subs: ["Falta un registro de checada", "Registro con hora incorrecta", "Falta registrada por error"] },
+    { id: "vacaciones", n: "Vacaciones", ic: "i-sol", subs: ["Saldo de días incorrecto", "Solicitud sin respuesta", "Cancelar una solicitud"] },
+    { id: "uniforme", n: "Uniforme y equipo", ic: "i-playera", subs: ["Reposición de uniforme", "Zapatos de seguridad", "Reposición de gafete"] },
+    { id: "datos", n: "Datos personales", ic: "i-gafete", subs: ["Nombre mal escrito", "Cambio de domicilio", BANCO] },
+    { id: "otro", n: "Otro asunto", ic: "i-mas", subs: ["Hablar con personal de RH"] },
   ];
-  const PASOS_P = ["Tema", "Qué pasó", "Revisa y envía"];
-  const CUANDO = ["Esta quincena", "La quincena pasada", "Antes"];
+  const PASOS_P = ["Tema", "Motivo", "Confirmar"];
+  const CUANDO = ["Esta quincena", "Quincena anterior", "Antes"];
   const CON_FECHA = ["pago", "checadas", "vacaciones"];
   function nuevoProb(paso = 1, cat = null) { return { paso, cat, sub: null, cuando: null, folio: null }; }
   st.prob = nuevoProb();
   st.tickets = [{
-    folio: "TKT-0871", t: "Me falta una checada", fecha: "13 nov", estado: "espera",
-    resp: [{ de: "Laura, de RH", txt: "Ya lo revisé con tu supervisor. La checada se corrige y el pago sale en la quincena 22." }],
+    folio: "TKT-0871", t: "Falta un registro de checada", fecha: "13 nov", estado: "espera",
+    resp: [{ de: "Laura Méndez, RH", txt: "Se revisó con tu supervisor. El registro se corrige y el pago se refleja en la quincena 22." }],
   }];
   st.ticketAbierto = "TKT-0871";
 
@@ -1301,37 +1341,37 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     const p = st.prob, tema = TEMAS.find(t => t.id === p.cat);
     let izq;
     if (p.paso === 1) izq = `${pasos(1, PASOS_P)}
-      <h2 class="sub">¿De qué se trata?</h2>
+      <h2 class="sub">Selecciona el tema</h2>
       <div class="opciones">${TEMAS.map(t => `<button class="opcion" data-tema="${t.id}"><span class="ic">${ico(t.ic)}</span><b>${t.n}</b></button>`).join("")}</div>`;
     else if (p.paso === 2) izq = `${pasos(2, PASOS_P)}
-      <h2 class="sub">${tema.n}: ¿qué pasó?</h2>
+      <h2 class="sub">${tema.n}: selecciona el motivo</h2>
       <div class="filas">${tema.subs.map(s => `<button class="fila" data-sub="${s}"><span class="txt"><b>${s}</b></span>${ico("i-der")}</button>`).join("")}</div>
       <button class="boton claro chico" data-paso="1">${ico("i-izq")}Cambiar de tema</button>`;
-    else if (p.paso === 3 && p.sub === "Cambié de cuenta de banco") izq = `${pasos(3, PASOS_P)}
-      <div class="eleccion error"><span class="grande">Por seguridad, la cuenta de banco se cambia en persona.</span>
-      <span class="chico">Lleva a RH tu estado de cuenta y tu INE. Así nadie puede cambiarla por ti desde un kiosco.</span></div>
-      <button class="boton claro chico" data-paso="2">${ico("i-izq")}Elegir otra cosa</button>`;
+    else if (p.paso === 3 && p.sub === BANCO) izq = `${pasos(3, PASOS_P)}
+      <div class="eleccion error"><span class="grande">Por seguridad, el cambio de cuenta bancaria se realiza en RH.</span>
+      <span class="chico">Presenta tu estado de cuenta e identificación oficial en la oficina de RH.</span></div>
+      <button class="boton claro chico" data-paso="2">${ico("i-izq")}Seleccionar otro motivo</button>`;
     else if (p.paso === 3) {
       const pide = CON_FECHA.includes(p.cat);
       izq = `${pasos(3, PASOS_P)}
-      <h2 class="sub">Revisa tu reporte</h2>
-      <div class="renglones"><div class="renglon"><span>Tema</span><b>${tema.n}</b></div><div class="renglon"><span>Qué pasó</span><b>${p.sub}</b></div></div>
-      ${pide ? `<h3>¿Cuándo pasó?</h3><div class="chips">${CUANDO.map(c => `<button class="chip ${p.cuando === c ? "on" : ""}" data-cuando="${c}">${c}</button>`).join("")}</div>` : ""}
+      <h2 class="sub">Confirma tu reporte</h2>
+      <div class="renglones"><div class="renglon"><span>Tema</span><b>${tema.n}</b></div><div class="renglon"><span>Motivo</span><b>${p.sub}</b></div></div>
+      ${pide ? `<h3>¿Cuándo ocurrió?</h3><div class="chips">${CUANDO.map(c => `<button class="chip ${p.cuando === c ? "on" : ""}" data-cuando="${c}">${c}</button>`).join("")}</div>` : ""}
       <div class="acciones-fila">
         <button class="boton claro" data-paso="2">${ico("i-izq")}Atrás</button>
         <button class="boton" id="enviar-rep" ${pide && !p.cuando ? "disabled" : ""}>Enviar a RH</button>
       </div>`;
     } else izq = `<div class="listo anim">${palomita}
-      <h2>Tu reporte se envió</h2>
+      <h2>Reporte enviado</h2>
       <div class="folio">Folio<b class="num">${p.folio}</b></div>
-      <p>RH te contesta aquí mismo, casi siempre en 2 días hábiles.</p>
-      <div class="acciones"><button class="boton claro" id="otro-rep">Hacer otro reporte</button></div></div>`;
+      <p>RH responderá en un plazo aproximado de 2 días hábiles.</p>
+      <div class="acciones"><button class="boton claro" id="otro-rep">Nuevo reporte</button></div></div>`;
 
-    const der = `<h2 class="sub">Tus reportes</h2><div class="filas">${st.tickets.map(t => {
+    const der = `<h2 class="sub">Mis reportes</h2><div class="filas">${st.tickets.map(t => {
       const abierto = st.ticketAbierto === t.folio;
       const hilo = t.resp.length
         ? t.resp.map(r => `<div class="burbuja"><b>${r.de}</b>${r.txt}</div>`).join("")
-        : `<p class="nota-saldo">Todavía no hay respuesta.</p>`;
+        : `<p class="nota-saldo">Sin respuesta por el momento.</p>`;
       return `<div class="ticket">
         <button class="fila ${abierto ? "on" : ""}" data-ticket="${t.folio}" aria-expanded="${abierto}">
           <span class="txt"><b>${t.t}</b><span>${t.folio}, enviado el ${t.fecha}</span></span>
@@ -1360,72 +1400,93 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
     };
   }
 
-  // ---- Comunicados ----
-  const BANDERAS = ["#F5821F", "#FAA519", "#BED62F", "#FFFFFF", "#D6D8D1", "#F5821F", "#FAA519"]
-    .map((c, i) => `<path d="M${8 + i * 28} ${[16, 20, 23, 24, 23, 20, 16][i]}h22v22l-11 7-11-7z" fill="${c}"/>`).join("");
-  const ARTE = {
-    posada: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><rect width="200" height="120" fill="#006283"/><path d="M-10 12 Q100 32 210 12" fill="none" stroke="#fff" stroke-width="2" opacity=".7"/>${BANDERAS}<g transform="translate(100 86)"><polygon points="0,-28 8,-9 28,-9 12,4 18,25 0,13 -18,25 -12,4 -28,-9 -8,-9" fill="#FAA519"/><circle r="8" fill="#F5821F"/></g></svg>`,
-    aguinaldo: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><rect width="200" height="120" fill="#113B5E"/><g fill="#fff" opacity=".18"><circle cx="30" cy="25" r="14"/><circle cx="172" cy="96" r="20"/><circle cx="160" cy="20" r="8"/></g><rect x="68" y="50" width="64" height="50" rx="8" fill="#fff"/><rect x="62" y="40" width="76" height="16" rx="6" fill="#E9F8EF"/><rect x="94" y="40" width="12" height="60" fill="#D64541"/><path d="M100 40c-8-14-26-12-20-2 3 4 12 3 20 2zM100 40c8-14 26-12 20-2-3 4-12 3-20 2z" fill="#D64541"/></svg>`,
-    vacuna: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><rect width="200" height="120" fill="#DDEEF2"/><path d="M100 14l34 12v26c0 24-16 40-34 50-18-10-34-26-34-50V26z" fill="#113B5E"/><path d="M100 40v34M83 57h34" stroke="#fff" stroke-width="11" stroke-linecap="round"/></svg>`,
-    comedor: `<svg viewBox="0 0 200 120" preserveAspectRatio="xMidYMid slice"><rect width="200" height="120" fill="#FAA519"/><circle cx="100" cy="62" r="38" fill="#fff"/><circle cx="100" cy="62" r="24" fill="#FFE3CF"/><circle cx="92" cy="56" r="7" fill="#2E9D5B"/><circle cx="108" cy="67" r="8" fill="#D64541"/><rect x="40" y="28" width="7" height="70" rx="3.5" fill="#fff"/><path d="M36 26v16a7.5 7.5 0 0 0 15 0V26" fill="none" stroke="#fff" stroke-width="4"/><ellipse cx="160" cy="40" rx="8" ry="13" fill="#fff"/><rect x="156.5" y="48" width="7" height="50" rx="3.5" fill="#fff"/></svg>`,
-  };
-  const COMUNICADOS = [
-    { id: "posada", t: "Posada navideña", f: "Viernes 18 de diciembre",
-      txt: ["Te esperamos en el comedor de 14:30 a 17:00, entre el primer y el segundo turno.", "Habrá comida, rifa y piñatas. Puedes llevar a tu familia: pide tus pases en RH antes del 11 de diciembre."] },
-    { id: "aguinaldo", t: "Fecha de pago del aguinaldo", f: "Se deposita el 18 de diciembre",
-      txt: ["Tu aguinaldo se deposita el viernes 18 de diciembre, antes del día 20 como marca la ley.", "Son 15 días de salario. Si entraste este año, te toca la parte proporcional a lo que llevas trabajado."] },
-    { id: "vacuna", t: "Vacuna contra la influenza", f: "Del 1 al 5 de diciembre",
-      txt: ["Servicio médico vacuna de 7:00 a 15:00. Es gratis y tarda 5 minutos.", "Trae tu cartilla de vacunación si la tienes. Avísale a tu supervisor antes de ir."] },
-    { id: "comedor", t: "Nuevo menú del comedor", f: "Desde el lunes 30 de noviembre",
-      txt: ["Ahora hay dos platos fuertes al día y siempre una opción sin carne.", "El menú de la semana está en Accesos directos, en Menú del comedor."] },
+  // ---- Comunicados: cinta de avisos en el dock ----
+  // RH los sube desde el panel (PNG o JPG). En la maqueta se comparten con admin.html por localStorage;
+  // en el sistema real vienen del servidor.
+  const CARTELES_BASE = [
+    { id: "posada", t: "Posada navideña", f: "Viernes 18 de diciembre", img: "assets/carteles/posada.svg", desde: "2026-11-23", hasta: "2026-12-18" },
+    { id: "aguinaldo", t: "Pago de aguinaldo", f: "Depósito el 18 de diciembre", img: "assets/carteles/aguinaldo.svg", desde: "2026-11-24", hasta: "2026-12-18" },
+    { id: "vacuna", t: "Vacuna contra la influenza", f: "Del 1 al 5 de diciembre", img: "assets/carteles/vacuna.svg", desde: "2026-11-25", hasta: "2026-12-05" },
+    { id: "comedor", t: "Nuevo menú del comedor", f: "Desde el 30 de noviembre", img: "assets/carteles/comedor.svg", desde: "2026-11-23", hasta: "2026-12-31" },
   ];
-  st.leidos = new Set(["comedor"]); st.comAbierto = null;
-
-  function pComunicados(v) {
-    const c = COMUNICADOS.find(x => x.id === st.comAbierto);
-    if (c) {
-      st.leidos.add(c.id);
-      v.innerHTML = `<section class="panel comunicado-det">
-        <div class="arte">${ARTE[c.id]}</div>
-        <div class="det-txt"><span class="fecha-chip">${c.f}</span><h2>${c.t}</h2>${c.txt.map(p => `<p>${p}</p>`).join("")}
-          <button class="boton claro chico" id="com-volver">${ico("i-izq")}Ver todos los comunicados</button></div>
-      </section>`;
-    } else {
-      v.innerHTML = `<div class="avisos">${COMUNICADOS.map(x => `
-        <button class="tarjeta" data-com="${x.id}">
-          <div class="arte">${ARTE[x.id]}</div>
-          ${st.leidos.has(x.id) ? "" : '<span class="insignia">Nuevo</span>'}
-          <div class="tarjeta-pie"><b>${x.t}</b><span>${x.f}</span></div>
-        </button>`).join("")}</div>`;
-    }
-    v.onclick = e => {
-      const b = cerca(e, "[data-com]");
-      if (b) st.comAbierto = b.dataset.com;
-      else if (cerca(e, "#com-volver")) st.comAbierto = null;
-      else return;
-      pComunicados(v); v.scrollTop = 0;
-    };
+  function carteles() {
+    let lista = CARTELES_BASE;
+    try { const g = JSON.parse(localStorage.getItem("kiosko-carteles")); if (Array.isArray(g)) lista = g; } catch (e) { /* sin almacenamiento: se usan los de ejemplo */ }
+    const hoy = clave(HOY);
+    return lista.filter(c => c.desde <= hoy && hoy <= c.hasta);
   }
+  const escHTML = t => String(t).replace(/[&<>"]/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[ch]));
+
+  // Cinta de avisos en el dock: solo texto. Si el aviso trae cartel, al tocarlo se abre.
+  // Se mueve con requestAnimationFrame (no con animación CSS) para frenar suave y quedarse
+  // exactamente donde está al acercar el dedo o el ratón, y seguir desde ahí al soltar.
+  const VEL = 70;                                   // px por segundo
+  const cinta = { x: 0, v: VEL, meta: VEL, w: 0, raf: 0, t: 0, soltar: 0 };
+  function pintarCinta() {
+    const lista = carteles(), pista = $("#cinta-pista"), ventana = $(".cinta-ventana");
+    ventana.hidden = !lista.length;
+    if (!lista.length) return detenerCinta();
+    const item = c => c.img
+      ? `<button class="aviso-txt" data-cartel="${escHTML(c.id)}"><b>${escHTML(c.t)}</b><span>${escHTML(c.f)}</span></button>`
+      : `<span class="aviso-txt"><b>${escHTML(c.t)}</b><span>${escHTML(c.f)}</span></span>`;
+    const copia = `<div style="display:flex">${lista.map(item).join("")}</div>`;
+    pista.innerHTML = copia;
+    if (reducir) { ventana.style.overflowX = "auto"; return; }
+    cinta.w = pista.firstElementChild.getBoundingClientRect().width;
+    if (!cinta.w) return;
+    // repite la tira hasta cubrir el ancho; al recorrer una copia completa vuelve a cero sin que se note
+    pista.innerHTML = copia.repeat(Math.ceil(ventana.clientWidth / cinta.w) + 1);
+    cinta.x %= cinta.w;
+    if (!cinta.raf) { cinta.t = performance.now(); cinta.raf = requestAnimationFrame(pasoCinta); }
+  }
+  function pasoCinta(t) {
+    const dt = Math.min(.05, (t - cinta.t) / 1000); cinta.t = t;
+    cinta.v += (cinta.meta - cinta.v) * Math.min(1, dt * 9);   // frena y arranca suave
+    cinta.x -= cinta.v * dt;
+    if (cinta.x <= -cinta.w) cinta.x += cinta.w;
+    $("#cinta-pista").style.transform = `translate3d(${cinta.x.toFixed(2)}px,0,0)`;
+    cinta.raf = requestAnimationFrame(pasoCinta);
+  }
+  function detenerCinta() { cancelAnimationFrame(cinta.raf); cinta.raf = 0; }
+  const ventanaCinta = $(".cinta-ventana");
+  ventanaCinta.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") cinta.meta = 0; });
+  ventanaCinta.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") cinta.meta = VEL; });
+  ventanaCinta.addEventListener("pointerdown", () => { clearTimeout(cinta.soltar); cinta.meta = 0; });
+  ["pointerup", "pointercancel"].forEach(ev => ventanaCinta.addEventListener(ev, e => {
+    if (e.pointerType !== "mouse") { clearTimeout(cinta.soltar); cinta.soltar = setTimeout(() => { cinta.meta = VEL; }, 2500); }
+  }));
+  function abrirCartel(id) {
+    const c = carteles().find(x => x.id === id); if (!c) return;
+    $("#cartel-img").src = c.img; $("#cartel-img").alt = c.t;
+    $("#cartel-t").textContent = c.t; $("#cartel-f").textContent = c.f;
+    $("#cartel-abierto").hidden = false; $("#cartel-cerrar").focus();
+  }
+  function cerrarCartel() { $("#cartel-abierto").hidden = true; }
+  $("#cinta").addEventListener("click", e => { const b = cerca(e, "[data-cartel]"); if (b) abrirCartel(b.dataset.cartel); });
+  $("#cartel-abierto").addEventListener("click", e => { if (e.target.id === "cartel-abierto" || cerca(e, "#cartel-cerrar")) cerrarCartel(); });
+  document.addEventListener("keydown", e => { if (e.key === "Escape") cerrarCartel(); });
+  window.addEventListener("storage", e => { if (e.key === "kiosko-carteles" && st.cinta) pintarCinta(); });
+  let anchoT; window.addEventListener("resize", () => { clearTimeout(anchoT); anchoT = setTimeout(() => { if (st.cinta) pintarCinta(); }, 200); });
 
   // ---- Mis datos ----
   function pDatos(v) {
     const datos = [
       ["Número de empleado", "004218"], ["Área", "Línea 3, Ensamble"], ["Turno", "Matutino, de 6:00 a 14:00"],
       ["Jefe directo", "Ramiro Soto"], ["Fecha de ingreso", "14 de marzo de 2023"],
-      ["Número de seguro social", "•••• •• 4471"], ["Cuenta para tu pago", "Banorte, termina en 4821"],
+      ["Número de seguro social", "•••• •• 4471"], ["Cuenta de nómina", "Banorte, termina en 4821"],
     ];
     v.innerHTML = `<div class="dos perfil-dos">
       <section class="panel perfil">
         <span class="foto foto-grande"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span>
         <h2>María Guadalupe Hernández Ruiz</h2>
         <p>Operadora de ensamble</p>
-        <span class="fecha-chip">3 años y 8 meses en la empresa</span>
+        <span class="fecha-chip">Antigüedad: 3 años y 8 meses</span>
       </section>
       <section class="panel panel-pad">
-        <h2 class="sub">Así te tiene registrada RH</h2>
+        <h2 class="sub">Datos registrados en RH</h2>
         <div class="renglones">${datos.map(([a, b]) => `<div class="renglon"><span>${a}</span><b class="num">${b}</b></div>`).join("")}</div>
-        <p class="nota-saldo">Por seguridad, los números completos solo los ve RH.</p>
-        <button class="boton claro" data-ir="problema" data-cat="datos">${ico("i-chat")}Algo está mal en mis datos</button>
+        <p class="nota-saldo">Por seguridad, los datos completos solo están disponibles en RH.</p>
+        <button class="boton claro" data-ir="problema" data-cat="datos">${ico("i-chat")}Reportar un dato incorrecto</button>
       </section>
     </div>`;
     v.onclick = null;
@@ -1435,47 +1496,112 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
   function pSolicitudes(v) {
     const items = [];
     if (st.enviada) items.push({ ic: "i-sol", t: `Vacaciones, ${rangoCorto(st.enviada.ini, st.enviada.fin)}`, s: `${st.enviada.dias} ${st.enviada.dias === 1 ? "día" : "días"}. Folio ${st.enviada.folio}`, e: "espera", ir: "vacaciones" });
-    st.cartas.forEach(c => items.push({ ic: "i-doc", t: c.n, s: `Folio ${c.folio}. Recógela en RH mañana`, e: "espera", ir: "cartas" }));
-    st.tickets.forEach(t => items.push({ ic: "i-chat", t: t.t, s: t.resp.length ? `${t.folio}. RH ya te contestó` : `${t.folio}. Enviado el ${t.fecha}`, e: t.estado, ir: "problema" }));
+    st.cartas.forEach(c => items.push({ ic: "i-doc", t: c.n, s: `Folio ${c.folio}. Disponible en RH mañana`, e: "espera", ir: "cartas" }));
+    st.tickets.forEach(t => items.push({ ic: "i-chat", t: t.t, s: t.resp.length ? `${t.folio}. RH respondió` : `${t.folio}. Enviado el ${t.fecha}`, e: t.estado, ir: "problema" }));
     items.push({ ic: "i-sol", t: "Vacaciones, 8–11 sep", s: "4 días. Folio VAC-1187", e: "ok", ir: "vacaciones" });
     items.push({ ic: "i-doc", t: "Carta de trabajo", s: "Impresa el 2 de octubre", e: "ok", ir: "cartas" });
     const pend = items.filter(i => i.e === "espera").length;
     v.innerHTML = `<section class="panel panel-pad solicitudes">
-      <div class="resumen-fila"><div><b class="num">${pend}</b>en revisión</div><div><b class="num">${items.length - pend}</b>terminadas</div></div>
+      <div class="resumen-fila"><div><b class="num">${pend}</b>en revisión</div><div><b class="num">${items.length - pend}</b>concluidas</div></div>
       <div class="filas">${items.map(i => `
         <button class="fila" data-ir="${i.ir}">
           <span class="ic">${ico(i.ic)}</span>
           <span class="txt"><b>${i.t}</b><span>${i.s}</span></span>
-          <span class="estado ${i.e}">${i.e === "ok" ? "Lista" : "En revisión"}</span>
+          <span class="estado ${i.e}">${i.e === "ok" ? "Concluida" : "En revisión"}</span>
         </button>`).join("")}</div>
     </section>`;
     v.onclick = null;
   }
 
-  // ---- Accesos directos ----
-  const ACCESOS = [
-    ["i-plato", "Menú del comedor", "Lo que hay hoy y toda la semana"],
-    ["i-libro", "Reglamento interior", "Léelo cuando quieras"],
-    ["i-birrete", "Mis cursos", "Capacitación y constancias DC-3"],
-    ["i-maleta", "Vacantes internas", "Puestos abiertos en la planta"],
-    ["i-moneda", "Caja de ahorro", "Tu saldo y tus préstamos"],
-    ["i-buzon", "Buzón de sugerencias", "Se manda sin tu nombre"],
+  // ---- Comedor: menú del día y de la semana ----
+  const MENU = [
+    { d: "Lunes 23", sopa: "Sopa de fideo", f1: "Pollo en salsa verde", f2: "Bistec a la mexicana", sc: "Enfrijoladas", postre: "Gelatina" },
+    { d: "Martes 24", sopa: "Crema de calabaza", f1: "Albóndigas en chipotle", f2: "Pescado empanizado", sc: "Chiles rellenos de queso", postre: "Arroz con leche" },
+    { d: "Miércoles 25", sopa: "Consomé de pollo", f1: "Tinga de pollo", f2: "Cerdo en adobo", sc: "Tortitas de papa", postre: "Fruta de temporada" },
+    { d: "Jueves 26", sopa: "Sopa de verduras", f1: "Pechuga a la plancha", f2: "Carne de res en su jugo", sc: "Calabacitas a la mexicana", postre: "Flan" },
+    { d: "Viernes 27", sopa: "Caldo de camarón", f1: "Filete de pescado al ajillo", f2: "Enchiladas suizas", sc: "Ensalada de pasta", postre: "Pay de queso" },
+    { d: "Sábado 28", sopa: "Sopa de tortilla", f1: "Pollo rostizado", f2: "Milanesa de res", sc: "Quesadillas de flor de calabaza", postre: "Gelatina" },
   ];
-  function pAccesos(v) {
-    v.innerHTML = `<div class="opciones accesos">${ACCESOS.map(([i, n, d]) => `
-      <button class="opcion" data-acceso="${n}"><span class="ic">${ico(i)}</span><b>${n}</b><span>${d}</span></button>`).join("")}</div>`;
-    v.onclick = e => { const b = cerca(e, "[data-acceso]"); if (b) aviso(`Aquí se abre "${b.dataset.acceso}" en la intranet de la planta.`); };
+  const HORARIO_COMEDOR = [["Primer turno", "10:00 a 11:30"], ["Segundo turno", "18:00 a 19:30"], ["Tercer turno", "02:00 a 03:00"]];
+  const HOY_MENU = 2;   // miércoles 25 en la demo
+  st.menuDia = HOY_MENU;
+  function pComedor(v) {
+    const m = MENU[st.menuDia];
+    v.innerHTML = `<div class="dos ancho-der">
+      <section class="panel panel-pad">
+        <div class="cabeza-fila"><h2 class="sub">${st.menuDia === HOY_MENU ? "Hoy, " + m.d.toLowerCase() : m.d}</h2></div>
+        <div class="renglones">
+          <div class="renglon"><span>Sopa</span><b>${m.sopa}</b></div>
+          <div class="renglon"><span>Plato fuerte 1</span><b>${m.f1}</b></div>
+          <div class="renglon"><span>Plato fuerte 2</span><b>${m.f2}</b></div>
+          <div class="renglon"><span>Opción sin carne</span><b>${m.sc}</b></div>
+          <div class="renglon"><span>Postre</span><b>${m.postre}</b></div>
+        </div>
+        <h3>Horario del comedor</h3>
+        <div class="renglones">${HORARIO_COMEDOR.map(([a, b]) => `<div class="renglon"><span>${a}</span><b class="num">${b}</b></div>`).join("")}</div>
+      </section>
+      <section class="panel panel-pad">
+        <h2 class="sub">Menú de la semana</h2>
+        <div class="filas">${MENU.map((x, i) => `
+          <button class="fila ${i === st.menuDia ? "on" : ""}" data-menu="${i}">
+            <span class="txt"><b>${x.d}${i === HOY_MENU ? " (hoy)" : ""}</b><span>${x.f1}, ${x.f2.charAt(0).toLowerCase() + x.f2.slice(1)}</span></span>${ico("i-der")}
+          </button>`).join("")}</div>
+      </section>
+    </div>`;
+    v.onclick = e => { const b = cerca(e, "[data-menu]"); if (b) { st.menuDia = +b.dataset.menu; pComedor(v); } };
   }
+
+  // ---- Accesos directos: botones en las páginas siguientes del inicio, de 9 en 9 ----
+  const ACCESOS = [
+    ["i-libro", "Reglamento interior", "Documento vigente"],
+    ["i-birrete", "Mis cursos", "Capacitación y constancias DC-3"],
+    ["i-maleta", "Vacantes internas", "Posiciones disponibles"],
+    ["i-buzon", "Buzón de sugerencias", "Envío anónimo"],
+  ];
+  const paginas = $("#paginas");
+  function armarPaginas() {
+    for (let i = 0; i < ACCESOS.length; i += 9) {
+      const pag = document.createElement("div");
+      pag.className = "canales"; pag.setAttribute("aria-label", `Página ${paginas.children.length + 1}`);
+      pag.innerHTML = ACCESOS.slice(i, i + 9).map(([ic, n, d]) =>
+        `<button class="canal" data-acceso="${n}"><span class="canal-ic">${ico(ic)}</span><span class="canal-nombre">${n}</span><span class="canal-dato">${d}</span></button>`).join("");
+      paginas.appendChild(pag);
+    }
+    $("#pag-puntos").innerHTML = [...paginas.children].map((_, i) => `<button data-pag="${i}" aria-label="Página ${i + 1}"></button>`).join("");
+  }
+  const paginaActual = () => Math.round(paginas.scrollTop / Math.max(1, paginas.clientHeight));
+  function pintarPaginador() {
+    const n = paginas.children.length, i = paginaActual(), ultima = i >= n - 1;
+    $$("#pag-puntos button").forEach((d, j) => d.classList.toggle("on", j === i));
+    $("#pag-btn").classList.toggle("arriba", ultima);
+    $("#pag-txt").textContent = ultima ? "Volver" : "Más opciones";
+  }
+  // salto rápido de página: 220 ms con frenado al final (el scroll suave del navegador es más lento)
+  function irPagina(i) {
+    const desde = paginas.scrollTop, hasta = i * paginas.clientHeight;
+    if (reducir) { paginas.scrollTop = hasta; return; }
+    paginas.style.scrollSnapType = "none";
+    const t0 = performance.now();
+    requestAnimationFrame(function paso(t) {
+      const k = Math.min(1, (t - t0) / 220), e = 1 - Math.pow(1 - k, 3);
+      paginas.scrollTop = desde + (hasta - desde) * e;
+      if (k < 1) requestAnimationFrame(paso); else { paginas.style.scrollSnapType = ""; pintarPaginador(); }
+    });
+  }
+  paginas.addEventListener("scroll", pintarPaginador, { passive: true });
+  $("#pag-btn").addEventListener("click", () => { const i = paginaActual(); irPagina(i >= paginas.children.length - 1 ? 0 : i + 1); });
+  $("#pag-puntos").addEventListener("click", e => { const b = cerca(e, "[data-pag]"); if (b) irPagina(+b.dataset.pag); });
+  $("#v-inicio").addEventListener("click", e => { const b = cerca(e, "[data-acceso]"); if (b) aviso(`Maqueta: aquí se abre "${b.dataset.acceso}" en la intranet de la planta.`); });
 
   // ---- Ayuda ----
   const FAQ = [
-    ["Se me olvidó mi PIN", `<p>Ve a RH con tu gafete. Te dan un PIN nuevo en el momento y lo cambias la primera vez que entres.</p>`],
-    ["¿Qué días me pagan?", `<p>El 15 y el último día de cada mes. Si cae en fin de semana o día festivo, te pagan el día hábil anterior.</p>`],
-    ["¿Cuántos días de vacaciones me tocan?", `<p>Depende de tus años en la empresa, según la Ley Federal del Trabajo:</p>
+    ["Olvidé mi PIN", `<p>Acude a RH con tu gafete. Se te asignará un PIN nuevo, que deberás cambiar en tu primer acceso.</p>`],
+    ["¿Cuándo se paga la nómina?", `<p>Los días 15 y último de cada mes. Si coincide con fin de semana o día festivo, el pago se realiza el día hábil anterior.</p>`],
+    ["¿Cuántos días de vacaciones me corresponden?", `<p>Depende de tu antigüedad, conforme a la Ley Federal del Trabajo:</p>
       <div class="tabla-lft num">${[["1 año", 12], ["2 años", 14], ["3 años", 16], ["4 años", 18], ["5 años", 20], ["6 a 10 años", 22]].map(([a, d]) => `<span>${a}</span><b>${d} días</b>`).join("")}</div>
-      <button class="boton chico" data-ir="vacaciones">${ico("i-sol")}Pedir vacaciones</button>`],
-    ["¿Quién puede ver mis datos?", `<p>Solo tú y el personal de RH. Si no tocas la pantalla en 2 minutos, tu sesión se cierra sola y se borra lo que había en pantalla.</p>`],
-    ["Algo de mi recibo está mal", `<p>Haz un reporte y RH lo revisa con nómina.</p><button class="boton chico" data-ir="problema" data-cat="pago">${ico("i-chat")}Reportar un problema</button>`],
+      <button class="boton chico" data-ir="vacaciones">${ico("i-sol")}Solicitar vacaciones</button>`],
+    ["¿Quién puede ver mis datos?", `<p>Solo tú y el personal autorizado de RH. Si la pantalla no se usa durante 2 minutos, la sesión se cierra automáticamente.</p>`],
+    ["Encontré un error en mi recibo", `<p>Envía un reporte y RH lo revisará con el área de nómina.</p><button class="boton chico" data-ir="problema" data-cat="pago">${ico("i-chat")}Reportar incidencia</button>`],
   ];
   st.faq = 0;
   function pAyuda(v) {
@@ -1489,29 +1615,29 @@ main { grid-area: main; position: relative; min-height: 0; padding-right: max(36
       </section>
       <section class="panel panel-pad contacto">
         <span class="ic grande-ic">${ico("i-ayuda")}</span>
-        <h2 class="sub">¿No encontraste lo que buscas?</h2>
-        <p>Ve a la oficina de RH, junto al comedor.</p>
+        <h2 class="sub">¿Necesitas más ayuda?</h2>
+        <p>Acude a la oficina de RH, junto al comedor.</p>
         <div class="renglones">
           <div class="renglon"><span>Horario</span><b>Lunes a viernes, 7:00 a 16:00</b></div>
           <div class="renglon"><span>Extensión</span><b class="num">214</b></div>
         </div>
-        <button class="boton claro" data-ir="problema">${ico("i-chat")}Mandar un reporte</button>
+        <button class="boton claro" data-ir="problema">${ico("i-chat")}Enviar un reporte</button>
       </section>
     </div>`;
     v.onclick = e => { const b = cerca(e, "[data-faq]"); if (b) { st.faq = st.faq === +b.dataset.faq ? -1 : +b.dataset.faq; pAyuda(v); } };
   }
 
   const PANTALLAS = {
-    recibos: { t: "Mis recibos", s: "Lo que te pagaron cada quincena", pintar: pRecibos, entrar() { st.montos = false; } },
-    cartas: { t: "Cartas y constancias", s: "Elige una y revisa que tus datos estén bien", pintar: pCartas },
-    problema: { t: "Reportar un problema", s: "Cuéntale a RH qué pasó, sin hacer fila", pintar: pProblema, entrar() { if (st.prob.paso === 4) st.prob = nuevoProb(); } },
-    comunicados: { t: "Comunicados", s: "Lo que pasa en la planta", pintar: pComunicados, entrar() { st.comAbierto = null; } },
-    datos: { t: "Mis datos", s: "Tu información en RH", pintar: pDatos },
-    solicitudes: { t: "Mis solicitudes", s: "Todo lo que has pedido y cómo va", pintar: pSolicitudes },
-    accesos: { t: "Accesos directos", s: "Otros sistemas de la planta", pintar: pAccesos },
-    ayuda: { t: "Ayuda", s: "Respuestas rápidas y cómo encontrar a RH", pintar: pAyuda },
+    recibos: { t: "Recibos de nómina", s: "Selecciona la quincena para imprimir", pintar: pRecibos, entrar() { st.impreso = null; } },
+    cartas: { t: "Cartas y constancias", s: "Selecciona el documento", pintar: pCartas, entrar() { st.impreso = null; st.cartaRH = null; } },
+    problema: { t: "Reportar incidencia", s: "Envía tu reporte a RH", pintar: pProblema, entrar() { if (st.prob.paso === 4) st.prob = nuevoProb(); } },
+    datos: { t: "Mis datos", s: "Información personal", pintar: pDatos },
+    comedor: { t: "Comedor", s: "Menú del día y de la semana", pintar: pComedor, entrar() { st.menuDia = HOY_MENU; } },
+    solicitudes: { t: "Mis solicitudes", s: "Estado de tus trámites", pintar: pSolicitudes },
+    ayuda: { t: "Ayuda", s: "Preguntas frecuentes y contacto de RH", pintar: pAyuda },
   };
 
+  armarPaginas();
   ruta();
 })();
 </script>

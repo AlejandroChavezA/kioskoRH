@@ -1,0 +1,108 @@
+<?php
+
+use App\Http\Controllers\Admin\CartaController;
+use App\Http\Controllers\Admin\EmpleadoController;
+use App\Http\Controllers\Admin\EquipoController;
+use App\Http\Controllers\Admin\EvaluacionController;
+use App\Http\Controllers\Admin\ImportacionController;
+use App\Http\Controllers\Admin\SesionPanelController;
+use App\Http\Controllers\Admin\UsuarioController;
+use App\Http\Controllers\Admin\VacacionController;
+use App\Http\Controllers\Admin\VotoController;
+use App\Http\Controllers\Kiosko\CartasController;
+use App\Http\Controllers\Kiosko\EvaluacionesController;
+use App\Http\Controllers\Kiosko\SesionController;
+use App\Http\Controllers\Kiosko\VacacionesController;
+use App\Http\Controllers\Kiosko\VotosController;
+use App\Http\Middleware\KioskoAutenticado;
+use Illuminate\Support\Facades\Route;
+
+// ---------- Kiosco ----------
+Route::view('/', 'kiosko')->name('kiosko');
+
+// API del kiosco. Entrar: número de nómina + número de seguro social.
+Route::prefix('kiosko/api')->name('kiosko.api.')->group(function () {
+    Route::middleware('throttle:kiosko-entrar')->group(function () {
+        Route::post('identificar', [SesionController::class, 'identificar'])->name('identificar');
+        Route::post('entrar', [SesionController::class, 'entrar'])->name('entrar');
+    });
+    Route::post('salir', [SesionController::class, 'salir'])->name('salir');
+
+    Route::middleware(KioskoAutenticado::class)->group(function () {
+        Route::get('yo', [SesionController::class, 'yo'])->name('yo');
+        Route::post('sigo', [SesionController::class, 'sigo'])->name('sigo');
+
+        Route::get('vacaciones', [VacacionesController::class, 'index'])->name('vacaciones');
+        Route::post('vacaciones', [VacacionesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('vacaciones.solicitar');
+        Route::get('cartas', [CartasController::class, 'index'])->name('cartas');
+        Route::post('cartas', [CartasController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('cartas.pedir');
+        Route::get('votos', [VotosController::class, 'index'])->name('votos');
+        Route::get('votos/buscar', [VotosController::class, 'buscar'])->middleware('throttle:kiosko-buscar')->name('votos.buscar');
+        Route::post('votos', [VotosController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('votos.votar');
+        // evaluación de desempeño: el jefe evalúa a su gente; el empleado la lee y la confirma
+        Route::get('evaluaciones/equipo', [EvaluacionesController::class, 'equipo'])->name('evaluaciones.equipo');
+        Route::get('evaluaciones/equipo/{empleado}', [EvaluacionesController::class, 'ver'])->name('evaluaciones.ver');
+        Route::put('evaluaciones/equipo/{empleado}', [EvaluacionesController::class, 'guardar'])->name('evaluaciones.guardar');
+        Route::post('evaluaciones/equipo/{empleado}/enviar', [EvaluacionesController::class, 'enviar'])->middleware('throttle:kiosko-solicitar')->name('evaluaciones.enviar');
+        Route::get('evaluaciones/mia', [EvaluacionesController::class, 'mia'])->name('evaluaciones.mia');
+        Route::post('evaluaciones/mia/confirmar', [EvaluacionesController::class, 'confirmar'])->middleware('throttle:kiosko-solicitar')->name('evaluaciones.confirmar');
+        // jefe directo: solicitudes de su equipo
+        Route::get('equipo/vacaciones', [VacacionesController::class, 'equipo'])->name('equipo.vacaciones');
+        Route::post('equipo/vacaciones/{solicitud}/autorizar', [VacacionesController::class, 'autorizar'])->name('equipo.vacaciones.autorizar');
+        Route::post('equipo/vacaciones/{solicitud}/rechazar', [VacacionesController::class, 'rechazar'])->name('equipo.vacaciones.rechazar');
+    });
+});
+
+// ---------- Panel de administración (usuario y contraseña) ----------
+Route::get('admin/entrar', [SesionPanelController::class, 'formulario'])->name('login');
+Route::post('admin/entrar', [SesionPanelController::class, 'entrar'])->middleware('throttle:panel-entrar')->name('admin.entrar');
+Route::post('admin/salir', [SesionPanelController::class, 'salir'])->name('admin.salir');
+
+Route::middleware(['auth', 'activo'])->group(function () {
+    Route::get('admin', fn () => view('admin', ['panel' => auth()->user()->paraPanel()]))->name('admin');
+    // ventana de impresión de cartas (se arma al momento, no se guarda)
+    Route::get('admin/cartas/imprimir', [CartaController::class, 'imprimir'])->middleware('permiso:cartas')->name('admin.cartas.imprimir');
+    Route::get('admin/evaluaciones/imprimir', [EvaluacionController::class, 'imprimir'])->middleware('permiso:evaluaciones')->name('admin.evaluaciones.imprimir');
+    Route::get('admin/evaluaciones/word', [EvaluacionController::class, 'word'])->middleware('permiso:evaluaciones')->name('admin.evaluaciones.word');
+
+    Route::prefix('admin/api')->name('admin.api.')->group(function () {
+        Route::middleware('permiso:empleados')->group(function () {
+            Route::get('empleados', [EmpleadoController::class, 'index'])->name('empleados');
+            Route::get('empleados/{empleado}', [EmpleadoController::class, 'show'])->name('empleados.ver');
+        });
+
+        Route::middleware('permiso:integraciones')->group(function () {
+            Route::get('importaciones', [ImportacionController::class, 'index'])->name('importaciones');
+            Route::post('importaciones', [ImportacionController::class, 'store'])->name('importaciones.cargar');
+            Route::get('importaciones/{importacion}', [ImportacionController::class, 'show'])->name('importaciones.ver');
+            Route::post('importaciones/{importacion}/publicar', [ImportacionController::class, 'publicar'])->name('importaciones.publicar');
+            Route::post('importaciones/{importacion}/descartar', [ImportacionController::class, 'descartar'])->name('importaciones.descartar');
+        });
+
+        Route::middleware('permiso:vacaciones')->group(function () {
+            Route::get('vacaciones', [VacacionController::class, 'index'])->name('vacaciones');
+            Route::post('vacaciones/{solicitud}/aprobar', [VacacionController::class, 'aprobar'])->name('vacaciones.aprobar');
+            Route::post('vacaciones/{solicitud}/rechazar', [VacacionController::class, 'rechazar'])->name('vacaciones.rechazar');
+        });
+
+        Route::middleware('permiso:cartas')->group(function () {
+            Route::get('cartas', [CartaController::class, 'index'])->name('cartas');
+            Route::post('cartas/impresas', [CartaController::class, 'impresas'])->name('cartas.impresas');
+        });
+
+        Route::get('votos', [VotoController::class, 'index'])->middleware('permiso:votos')->name('votos');
+
+        Route::middleware('permiso:evaluaciones')->group(function () {
+            Route::get('evaluaciones', [EvaluacionController::class, 'index'])->name('evaluaciones');
+            Route::post('evaluaciones/impresas', [EvaluacionController::class, 'impresas'])->name('evaluaciones.impresas');
+        });
+
+        Route::middleware('permiso:usuarios')->group(function () {
+            Route::get('usuarios', [UsuarioController::class, 'index'])->name('usuarios');
+            Route::post('usuarios', [UsuarioController::class, 'store'])->name('usuarios.crear');
+            Route::patch('usuarios/{usuario}', [UsuarioController::class, 'update'])->name('usuarios.cambiar');
+        });
+
+        Route::get('equipos', [EquipoController::class, 'index'])->middleware('permiso:equipos')->name('equipos');
+    });
+});

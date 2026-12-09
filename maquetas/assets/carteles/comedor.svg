@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+<rect width="600" height="800" fill="#006283"/>
+<circle cx="300" cy="280" r="160" fill="#fff"/>
+<circle cx="300" cy="280" r="104" fill="#FDE3CC"/>
+<circle cx="268" cy="254" r="28" fill="#2E9D5B"/><circle cx="334" cy="300" r="32" fill="#F5821F"/>
+<rect x="72" y="140" width="22" height="260" rx="11" fill="#fff"/><path d="M58 132v60a25 25 0 0 0 50 0v-60" fill="none" stroke="#fff" stroke-width="12"/>
+<ellipse cx="528" cy="190" rx="26" ry="44" fill="#fff"/><rect x="517" y="220" width="22" height="180" rx="11" fill="#fff"/>
+<text x="300" y="540" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="300" font-size="40" fill="#fff">Nuevo</text>
+<text x="300" y="614" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="58" fill="#fff">Menú del comedor</text>
+<rect x="150" y="648" width="300" height="4" rx="2" fill="#FAA519"/>
+<text x="300" y="702" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#fff">Desde el 30 de noviembre</text>
+<text x="300" y="744" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="24" fill="#CFE6EC">Dos platos fuertes al día</text>
+</svg>

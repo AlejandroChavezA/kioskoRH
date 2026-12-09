@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="es"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="csrf-token" content="tSov5zmmt0FtcXTna6hIGlIpcDC4f5TyPojwmHUt">
+<meta name="api" content="http://127.0.0.1:8765/kiosko/api">
+<meta name="digitos-nomina" content="6">
+<title>Propuesta: solicitudes de vacaciones</title>
+<link rel="stylesheet" href="../../kiosko/public/css/kiosko.css">
+<style>
+/* ===== PROPUESTA (solo esta página): solicitudes visibles en el calendario y en el panel ===== */
+.cal { grid-template-rows: auto auto 1fr auto; }
+.dia.pedido { cursor: default; }
+.dia.proceso { background: repeating-linear-gradient(-45deg, #FCEBCB 0 9px, #FFF7E8 9px 18px); border: 2px solid #E8B04A; color: #7A4F06; }
+.dia.proceso small { color: #95600A; }
+.dia.aprobado { background: #DDF4E6; border: 2px solid #8FD3A9; color: #1E5E37; }
+.dia.aprobado small { color: #1E7D45; }
+.cal-leyenda { display: flex; flex-wrap: wrap; gap: 8px 26px; font-size: 18px; color: var(--tinta-suave); padding-top: 2px; }
+.cal-leyenda span { display: inline-flex; align-items: center; gap: 8px; }
+.cal-leyenda i { width: 22px; height: 22px; border-radius: 7px; display: inline-block; }
+.l-sel { background: var(--agua); }
+.l-proc { background: repeating-linear-gradient(-45deg, #FCEBCB 0 4px, #FFF7E8 4px 8px); border: 2px solid #E8B04A; }
+.l-apr { background: #DDF4E6; border: 2px solid #8FD3A9; }
+.l-fest { background: #FFF4DE; }
+.prop { gap: 14px; overflow: hidden; }
+/* la lista se desplaza dentro de su espacio; el botón de abajo siempre se ve */
+.prop .tus-sol { flex: 1 1 auto; min-height: 0; overflow: auto; align-content: start; }
+.prop .tus-cab { position: sticky; top: 0; background: var(--concha); z-index: 1; }
+.prop .empuje { margin-top: 0; }
+.prop .saldo-num b { font-size: 56px; }
+.prop .saldo-nota { margin-top: 4px; }
+.tus-sol { display: grid; gap: 10px; }
+.tus-cab { display: flex; align-items: center; justify-content: space-between; }
+.ver-todas { font-size: 18px; font-weight: 700; color: var(--agua); padding: 10px 4px; min-height: 48px; }
+.ts { border-radius: 20px; border: 2px solid var(--nube); padding: 12px 14px; display: grid; gap: 8px; }
+.ts-cab { display: grid; gap: 2px; }
+.ts-cab b { font-size: 20px; }
+.ts-cab span { font-size: 16px; color: var(--tinta-suave); }
+.ts.proceso { border-color: #E8B04A; background: #FFFBF3; }
+.ts.fila-ts { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ts-pasos { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); position: relative; margin: 2px 0 0; padding: 0; }
+.ts-pasos::before { content: ""; position: absolute; top: 15px; left: 16%; right: 16%; height: 3px; background: linear-gradient(90deg, #1E7D45 0 50%, #E3E5DF 50%); }
+.ts-pasos li { position: relative; display: grid; justify-items: center; gap: 4px; font-size: 16px; font-weight: 700; color: var(--tinta-suave); }
+.ts-pasos i { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-size: 15px; background: #fff; border: 3px solid #E3E5DF; }
+.ts-pasos .hecho i { background: #1E7D45; border-color: #1E7D45; color: #fff; }
+.ts-pasos .actual { color: #7A4F06; }
+.ts-pasos .actual i { border-color: #E8B04A; background: #FCEBCB; color: #7A4F06; box-shadow: 0 0 0 5px #FFF1D6; }
+.ts-nota { font-size: 16px; color: #7A4F06; font-weight: 700; text-align: center; }
+/* pantallas de poca altura (1366×768): todo se compacta para que quepa sin cortarse */
+@media (max-height: 820px) {
+  .cal { padding: 14px 22px; gap: 6px; }
+  .cal .pasos { font-size: 15px; }
+  .cal-cab h2 { font-size: 26px; }
+  .cal-flechas .flecha { width: 52px; height: 52px; }
+  .semana, .dias { gap: 6px; }
+  .dias { grid-auto-rows: minmax(48px, 1fr); }
+  .dia { font-size: 22px; border-radius: 14px; }
+  .dia small { font-size: 11px; }
+  .cal-leyenda { font-size: 16px; gap: 4px 18px; }
+  .cal-leyenda i { width: 18px; height: 18px; }
+  .prop { padding: 16px 20px; gap: 10px; }
+  .prop .saldo-num b { font-size: 40px; }
+  .prop .saldo-nota { font-size: 16px; }
+  .prop .eleccion { padding: 10px 14px; }
+  .prop .eleccion .grande { font-size: 19px; }
+  .prop .ts { padding: 8px 12px; gap: 4px; }
+  .prop .empuje .boton { min-height: 56px; }
+}
+.etiqueta-propuesta { position: fixed; top: 22px; right: 28px; z-index: 99; background: var(--marino); color: #fff; font-size: 14px; font-weight: 700; letter-spacing: .08em; padding: 6px 14px; border-radius: 999px; }
+</style>
+</head>
+<body class="con-fondo en-app" data-ruta="vacaciones">
+<div class="etiqueta-propuesta">PROPUESTA · NO ES LA PANTALLA REAL</div>
+<!-- Fondo de marca: public/assets/fondo-visteon.jpg (imagen oficial, no se redibuja) -->
+<div class="fondo" aria-hidden="true"></div>
+
+<!-- Íconos y piezas reutilizables -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-casa" viewBox="0 0 48 48"><path d="M8 22 24 9l16 13" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M13 20v18a2 2 0 0 0 2 2h7V30h4v10h7a2 2 0 0 0 2-2V20" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-salir" viewBox="0 0 48 48"><path d="M20 10h-8a3 3 0 0 0-3 3v22a3 3 0 0 0 3 3h8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path><path d="M22 24h17M32 16l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-lista" viewBox="0 0 48 48"><rect x="9" y="7" width="30" height="35" rx="6" fill="none" stroke="currentColor" stroke-width="4"></rect><path d="M17 18h14M17 25h14M17 32h8" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-enlace" viewBox="0 0 48 48"><rect x="7" y="7" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="4"></rect><rect x="27" y="7" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="4"></rect><rect x="7" y="27" width="14" height="14" rx="4" fill="none" stroke="currentColor" stroke-width="4"></rect><path d="M34 28v12M28 34h12" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-palomita" viewBox="0 0 48 48"><path d="m10 25 9 9 19-20" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-x" viewBox="0 0 48 48"><path d="m14 14 20 20M34 14 14 34" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"></path></symbol>
+    <symbol id="i-borrar" viewBox="0 0 48 48"><path d="M17 11h21a3 3 0 0 1 3 3v20a3 3 0 0 1-3 3H17L6 24z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><path d="m22 19 10 10M32 19 22 29" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-izq" viewBox="0 0 48 48"><path d="M29 10 15 24l14 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-der" viewBox="0 0 48 48"><path d="M19 10l14 14-14 14" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-gafete" viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="4"></rect><path d="M19 12V7h10v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><circle cx="18" cy="25" r="4" fill="currentColor"></circle><path d="M26 23h8M26 30h8M13 34h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></path></symbol>
+    <symbol id="i-dinero" viewBox="0 0 48 48"><rect x="5" y="12" width="38" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="4"></rect><circle cx="24" cy="24" r="5" fill="none" stroke="currentColor" stroke-width="4"></circle><circle cx="12" cy="24" r="2.2" fill="currentColor"></circle><circle cx="36" cy="24" r="2.2" fill="currentColor"></circle></symbol>
+    <symbol id="i-reloj" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"></circle><path d="M24 14v11l7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-sol" viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="none" stroke="currentColor" stroke-width="4"></circle><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-playera" viewBox="0 0 48 48"><path d="M17 8 6 14l4 9 5-2v19h18V21l5 2 4-9-11-6c-1 3.5-4 5.5-7 5.5S18 11.5 17 8z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-chat" viewBox="0 0 48 48"><path d="M8 14a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v14a6 6 0 0 1-6 6H22l-9 7v-7.4A6 6 0 0 1 8 28z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><circle cx="17" cy="21" r="2.4" fill="currentColor"></circle><circle cx="24" cy="21" r="2.4" fill="currentColor"></circle><circle cx="31" cy="21" r="2.4" fill="currentColor"></circle></symbol>
+    <symbol id="i-mas" viewBox="0 0 48 48"><circle cx="12" cy="24" r="4" fill="currentColor"></circle><circle cx="24" cy="24" r="4" fill="currentColor"></circle><circle cx="36" cy="24" r="4" fill="currentColor"></circle></symbol>
+    <symbol id="i-signo-mas" viewBox="0 0 48 48"><path d="M24 12v24M12 24h24" stroke="currentColor" stroke-width="5" stroke-linecap="round"></path></symbol>
+    <symbol id="i-menos" viewBox="0 0 48 48"><path d="M12 24h24" stroke="currentColor" stroke-width="5" stroke-linecap="round"></path></symbol>
+    <symbol id="i-ojo" viewBox="0 0 48 48"><path d="M4 24s7-12 20-12 20 12 20 12-7 12-20 12S4 24 4 24z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><circle cx="24" cy="24" r="5.5" fill="currentColor"></circle></symbol>
+    <symbol id="i-ojo-no" viewBox="0 0 48 48"><path d="M4 24s7-12 20-12 20 12 20 12-7 12-20 12S4 24 4 24z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><path d="M9 39 39 9" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-impresora" viewBox="0 0 48 48"><path d="M14 18V7h20v11" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><rect x="6" y="18" width="36" height="16" rx="5" fill="none" stroke="currentColor" stroke-width="4"></rect><rect x="14" y="28" width="20" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="4"></rect></symbol>
+    <symbol id="i-doc" viewBox="0 0 48 48"><path d="M12 6h16l9 9v24a3 3 0 0 1-3 3H12a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><path d="M17 24h14M17 31h10" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-moneda" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"></circle><path d="M29 17.5c-2-2.2-10-2.4-10 2.6 0 5.6 11 3.2 11 8.6 0 5-8.2 4.8-11 2.2M24 12v24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"></path></symbol>
+    <symbol id="i-plato" viewBox="0 0 48 48"><circle cx="28" cy="26" r="15" fill="none" stroke="currentColor" stroke-width="4"></circle><circle cx="28" cy="26" r="7" fill="none" stroke="currentColor" stroke-width="3"></circle><path d="M6 8v32M2.5 8v8a3.5 3.5 0 0 0 7 0V8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"></path></symbol>
+    <symbol id="i-libro" viewBox="0 0 48 48"><path d="M6 10h12a6 6 0 0 1 6 6v24a5 5 0 0 0-5-5H6zM42 10H30a6 6 0 0 0-6 6v24a5 5 0 0 1 5-5h13z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-birrete" viewBox="0 0 48 48"><path d="M3 18 24 9l21 9-21 9z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><path d="M12 23v9c0 3 5.5 6 12 6s12-3 12-6v-9M45 18v10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="i-maleta" viewBox="0 0 48 48"><rect x="5" y="15" width="38" height="26" rx="6" fill="none" stroke="currentColor" stroke-width="4"></rect><path d="M17 15v-4a3 3 0 0 1 3-3h8a3 3 0 0 1 3 3v4M5 26h38" fill="none" stroke="currentColor" stroke-width="4"></path></symbol>
+    <symbol id="i-estrella" viewBox="0 0 48 48"><path d="M24 6l5.4 11.4 12.6 1.6-9.3 8.7 2.4 12.4L24 34l-11.1 6.1 2.4-12.4L6 19l12.6-1.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path></symbol>
+    <symbol id="i-megafono" viewBox="0 0 48 48"><path d="M8 20v8a3 3 0 0 0 3 3h5l14 9V8L16 17h-5a3 3 0 0 0-3 3z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"></path><path d="M16 31l3 9M36 18c2.5 1.6 4 3.8 4 6s-1.5 4.4-4 6" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"></path></symbol>
+    <symbol id="persona" viewBox="0 0 100 100"><circle cx="50" cy="40" r="19" fill="#FFFFFF" opacity=".92"></circle><path d="M16 100c2-22 16-34 34-34s32 12 34 34z" fill="#FFFFFF" opacity=".92"></path><path d="M31 37c0-14 9-22 20-22 12 0 19 8 19 19-4-5-11-8-19-8-9 0-16 4-20 11z" fill="#00293F" opacity=".55"></path></symbol>
+    <symbol id="esquina" viewBox="0 0 240 150" preserveAspectRatio="none"><path d="M0 0H140C196 0 186 44 240 44V150H0Z" fill="#FFFFFF"></path></symbol>
+  </defs>
+</svg>
+
+<div id="app">
+
+  <!-- ===================== LOGIN ===================== -->
+  <section class="screen" id="s-login" aria-label="Entrar">
+    <div class="login-cuerpo">
+      <div class="login-texto">
+        <!-- Logo oficial: coloca la versión en blanco (reversa) que entregue Comunicación en public/assets/visteon-logo.svg -->
+        
+        <div class="marca"><span class="marca-sello">RH</span><span>Kiosko RH<small>Visteon</small></span></div>
+        <h1 id="login-titulo">Ingresa tu número de empleado</h1>
+        <p id="login-sub">Utiliza el teclado en pantalla.</p>
+        <div class="login-quien" id="login-quien" hidden="">
+          <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"></use></svg></span>
+          <div><b>Empleado</b><span class="num">No. 111111</span></div>
+        </div>
+        <div class="ayuda-gafete" id="ayuda-gafete"><svg><use href="#i-gafete"></use></svg>Tu número de empleado aparece en tu gafete.</div>
+      </div>
+      <div class="teclado-caja">
+        <p class="campo-titulo" id="campo-titulo">Número de empleado</p>
+        <div class="casillas num" id="casillas"><span class="casilla activa"></span><span class="casilla"></span><span class="casilla"></span><span class="casilla"></span><span class="casilla"></span><span class="casilla"></span></div>
+        <p class="error-txt" id="login-error" role="alert"></p>
+        <div class="teclado" id="teclado-login"><button class="tecla num">1</button><button class="tecla num">2</button><button class="tecla num">3</button><button class="tecla num">4</button><button class="tecla num">5</button><button class="tecla num">6</button><button class="tecla num">7</button><button class="tecla num">8</button><button class="tecla num">9</button><button class="tecla num borrar" aria-label="Borrar"><svg><use href="#i-borrar"></use></svg></button><button class="tecla num">0</button><button class="tecla num entrar" disabled="">Continuar</button></div>
+      </div>
+    </div>
+    <div class="dock">
+      <div class="dock-esq izq"><svg><use href="#esquina"></use></svg></div>
+      <div class="dock-centro"><div class="reloj num" data-reloj="">15:44</div><div class="fecha" data-fecha="">Lunes, 7 de diciembre</div></div>
+      <div class="dock-esq der"><svg><use href="#esquina"></use></svg></div>
+    </div>
+  </section>
+
+  <!-- ===================== APP ===================== -->
+  <section class="screen on" id="s-app" aria-label="Kiosko">
+    <header class="top">
+      <div class="top-izq">
+        <div class="yo-col">
+          <div class="sesion" aria-live="off">
+            <svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="25" fill="none" stroke="#E7E9E3" stroke-width="8"></circle><circle id="anillo" cx="31" cy="31" r="25" fill="none" stroke="#006283" stroke-width="8" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="0" style="stroke-dashoffset: 3.9275; stroke: rgb(0, 98, 131);"></circle></svg>
+            <span>La sesión se cierra en</span><b class="num" id="sesion-t">1:57</b>
+          </div>
+          <div class="yo-hueco"><div class="yo-caja" id="yo-caja">
+            <button class="yo" id="yo-btn" aria-expanded="false" aria-controls="yo-panel">
+              <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"></use></svg></span>
+              <span><b>Empleado Prueba</b><span class="num">No. 111111</span></span>
+              <svg class="flechita" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18l12 12 12-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+            </button>
+            <div class="yo-panel" id="yo-panel">
+              <div class="yo-panel-in">
+                <div class="yo-datos">
+                  <span class="fecha-chip" id="yo-chip">Operador de producción. Antigüedad: 6 años y 11 meses</span>
+                  <div class="renglones" id="yo-renglones"><div class="renglon"><span>Área</span><b class="num">Pruebas</b></div><div class="renglon"><span>Turno</span><b class="num">1er turno</b></div><div class="renglon"><span>Jefe directo</span><b class="num">Jefe Prueba</b></div><div class="renglon"><span>Fecha de ingreso</span><b class="num">1 de enero de 2020</b></div><div class="renglon"><span>Seguro social</span><b class="num">•••••••1111</b></div></div>
+                  <button class="boton claro" data-ir="problema" data-cat="datos"><svg><use href="#i-chat"></use></svg>Reportar un dato incorrecto</button>
+                </div>
+              </div>
+            </div>
+          </div></div>
+        </div>
+        <h1 class="saludo" id="titulo-vista">Solicitar vacaciones<small>Selecciona las fechas en el calendario</small></h1>
+      </div>
+    </header>
+
+    <main>
+      <!-- Inicio: canales -->
+      <div class="vista" id="v-inicio">
+        <div class="paginas" id="paginas">
+        <div class="canales" aria-label="Página 1">
+          <button class="canal" data-ir="vacaciones"><span class="insignia" id="canal-vac-ins">1 en proceso</span><span class="canal-ic"><svg><use href="#i-sol"></use></svg></span><span class="canal-nombre">Solicitar vacaciones</span><span class="canal-dato" id="canal-vac-dato"><b>8</b> días disponibles</span></button>
+          <button class="canal" data-ir="recibos"><span class="insignia">Nuevo</span><span class="canal-ic"><svg><use href="#i-dinero"></use></svg></span><span class="canal-nombre">Prenómina</span><span class="canal-dato">Quincena 21 disponible</span></button>
+          <button class="canal" data-ir="cartas"><span class="canal-ic"><svg><use href="#i-doc"></use></svg></span><span class="canal-nombre">Cartas y constancias</span><span class="canal-dato">Impresión inmediata</span></button>
+          <button class="canal" data-ir="problema"><span class="insignia" id="canal-prob-ins">1 en revisión</span><span class="canal-ic"><svg><use href="#i-chat"></use></svg></span><span class="canal-nombre">Te ayudamos</span><span class="canal-dato">Pago, checadas o uniforme</span></button>
+          <button class="canal" data-ir="comedor"><span class="canal-ic"><svg><use href="#i-plato"></use></svg></span><span class="canal-nombre">Menú</span><span class="canal-dato" id="canal-comedor-dato">Hoy: Tinga de pollo</span></button>
+          <button class="canal" data-ir="votar"><span class="insignia" id="canal-votar-ins">Vota este mes</span><span class="canal-ic"><svg><use href="#i-estrella"></use></svg></span><span class="canal-nombre">Votar</span><span class="canal-dato">Compañero y supervisor destacado</span></button>
+          
+          
+          <button class="canal" data-ir="datos"><span class="canal-ic"><svg><use href="#i-gafete"></use></svg></span><span class="canal-nombre">Mis datos</span><span class="canal-dato">Puesto, turno y antigüedad</span></button>
+        <button class="canal" data-acceso="Reglamento interior" data-relleno=""><span class="canal-ic"><svg aria-hidden="true"><use href="#i-libro"></use></svg></span><span class="canal-nombre">Reglamento interior</span><span class="canal-dato">Documento vigente</span></button><button class="canal" data-acceso="Mis cursos" data-relleno=""><span class="canal-ic"><svg aria-hidden="true"><use href="#i-birrete"></use></svg></span><span class="canal-nombre">Mis cursos</span><span class="canal-dato">Capacitación y constancias DC-3</span></button></div>
+        <!-- Las demás páginas (accesos directos) se arman desde ACCESOS -->
+        <div class="canales" aria-label="Página 2"><button class="canal" data-acceso="Vacantes internas"><span class="canal-ic"><svg aria-hidden="true"><use href="#i-maleta"></use></svg></span><span class="canal-nombre">Vacantes internas</span><span class="canal-dato">Posiciones disponibles</span></button></div></div>
+        <nav class="paginador" aria-label="Más opciones">
+          <button class="pag-flecha" id="pag-btn"><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M12 18l12 12 12-12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"></path></svg><span id="pag-txt">Más opciones</span></button>
+          <div class="pag-puntos" id="pag-puntos"><button data-pag="0" aria-label="Página 1" class="on"></button><button data-pag="1" aria-label="Página 2"></button></div>
+        </nav>
+      </div>
+
+      <!-- Vacaciones -->
+      <div class="vista on" id="v-vacaciones">
+      <section class="panel cal" aria-label="Calendario">
+        <div class="pasos"><span class="paso on"><i>1</i>Seleccionar fechas</span><span class="paso-linea"></span><span class="paso "><i>2</i>Revisar y firmar</span><span class="paso-linea"></span><span class="paso "><i>3</i>Enviada</span></div>
+        <div>
+          <div class="cal-cab">
+            <h2>diciembre de 2026</h2>
+            <div class="cal-flechas">
+              <button class="flecha" id="mes-ant" aria-label="Mes anterior" disabled=""><svg><use href="#i-izq"></use></svg></button>
+              <button class="flecha" id="mes-sig" aria-label="Mes siguiente"><svg><use href="#i-der"></use></svg></button>
+            </div>
+          </div>
+          <div class="semana" style="margin-top:14px"><span>lun</span><span>mar</span><span>mié</span><span>jue</span><span>vie</span><span>sáb</span><span>dom</span></div>
+        </div>
+        <div class="dias"><span class="dia vacio"></span><button class="dia pasado" data-dia="2026-12-01" disabled="" aria-label="martes, 1 de diciembre">1</button><button class="dia pasado" data-dia="2026-12-02" disabled="" aria-label="miércoles, 2 de diciembre">2</button><button class="dia pasado" data-dia="2026-12-03" disabled="" aria-label="jueves, 3 de diciembre">3</button><button class="dia pasado" data-dia="2026-12-04" disabled="" aria-label="viernes, 4 de diciembre">4</button><button class="dia pasado" data-dia="2026-12-05" disabled="" aria-label="sábado, 5 de diciembre">5</button><button class="dia pasado" data-dia="2026-12-06" disabled="" aria-label="domingo, 6 de diciembre">6</button><button class="dia pasado hoy" data-dia="2026-12-07" disabled="" aria-label="lunes, 7 de diciembre, hoy">7<small>hoy</small></button><button class="dia laboral" data-dia="2026-12-08" aria-label="martes, 8 de diciembre">8</button><button class="dia laboral rango extremo" data-dia="2026-12-09" aria-label="miércoles, 9 de diciembre">9</button><button class="dia laboral rango extremo" data-dia="2026-12-10" aria-label="jueves, 10 de diciembre">10</button><button class="dia laboral" data-dia="2026-12-11" aria-label="viernes, 11 de diciembre">11</button><button class="dia laboral" data-dia="2026-12-12" aria-label="sábado, 12 de diciembre">12</button><button class="dia descanso" data-dia="2026-12-13" aria-label="domingo, 13 de diciembre, descanso">13<small>descanso</small></button><button class="dia laboral pedido proceso" data-dia="2026-12-14" aria-label="lunes, 14 de diciembre">14<small>En proceso</small></button><button class="dia laboral pedido proceso" data-dia="2026-12-15" aria-label="martes, 15 de diciembre">15<small>En proceso</small></button><button class="dia laboral pedido proceso" data-dia="2026-12-16" aria-label="miércoles, 16 de diciembre">16<small>En proceso</small></button><button class="dia laboral" data-dia="2026-12-17" aria-label="jueves, 17 de diciembre">17</button><button class="dia laboral" data-dia="2026-12-18" aria-label="viernes, 18 de diciembre">18</button><button class="dia laboral" data-dia="2026-12-19" aria-label="sábado, 19 de diciembre">19</button><button class="dia descanso" data-dia="2026-12-20" aria-label="domingo, 20 de diciembre, descanso">20<small>descanso</small></button><button class="dia laboral" data-dia="2026-12-21" aria-label="lunes, 21 de diciembre">21</button><button class="dia laboral" data-dia="2026-12-22" aria-label="martes, 22 de diciembre">22</button><button class="dia festivo" data-dia="2026-12-23" aria-label="miércoles, 23 de diciembre, Por Jueves Santo">23<small>Por Jueves Santo</small></button><button class="dia festivo" data-dia="2026-12-24" aria-label="jueves, 24 de diciembre, Nochebuena">24<small>Nochebuena</small></button><button class="dia festivo" data-dia="2026-12-25" aria-label="viernes, 25 de diciembre, Navidad">25<small>Navidad</small></button><button class="dia laboral" data-dia="2026-12-26" aria-label="sábado, 26 de diciembre">26</button><button class="dia descanso" data-dia="2026-12-27" aria-label="domingo, 27 de diciembre, descanso">27<small>descanso</small></button><button class="dia laboral pedido aprobado" data-dia="2026-12-28" aria-label="lunes, 28 de diciembre">28<small>Aprobada</small></button><button class="dia laboral pedido aprobado" data-dia="2026-12-29" aria-label="martes, 29 de diciembre">29<small>Aprobada</small></button><button class="dia laboral" data-dia="2026-12-30" aria-label="miércoles, 30 de diciembre">30</button><button class="dia festivo" data-dia="2026-12-31" aria-label="jueves, 31 de diciembre, Fin de año">31<small>Fin de año</small></button></div>
+      <div class="cal-leyenda">
+          <span><i class="l-sel"></i>Tu selección</span>
+          <span><i class="l-proc"></i>En proceso</span>
+          <span><i class="l-apr"></i>Aprobada</span>
+          <span><i class="l-fest"></i>Festivo: no se descuenta</span>
+        </div>
+      </section>
+      <aside class="panel lado prop" aria-label="Tu saldo y tus solicitudes">
+        <div class="prop-saldo">
+          <h3>Tu saldo</h3>
+          <div class="saldo-num num"><b>4</b><span>quedarían</span></div>
+          <p class="saldo-nota">De 6 días disponibles según nómina al 7 de diciembre.</p>
+        </div>
+        <div class="eleccion"><span class="chico">Fechas seleccionadas</span><span class="grande">9–10 dic: 2 días</span><span class="chico">Regresas el viernes 11 de diciembre</span></div>
+        <div class="tus-sol">
+          <div class="tus-cab"><h3>Tus solicitudes</h3><button class="ver-todas">Ver todas (3)</button></div>
+          <article class="ts proceso">
+            <div class="ts-cab"><b>14–16 dic</b><span>3 días</span></div>
+            <ol class="ts-pasos"><li class="hecho"><i>✓</i>Enviada</li><li class="actual"><i>2</i>Tu jefe</li><li><i>3</i>RH</li></ol>
+            <p class="ts-nota">Esperando respuesta de Jefe Prueba</p>
+          </article>
+          <article class="ts fila-ts"><div class="ts-cab"><b>28–29 dic</b><span>2 días</span></div><span class="estado ok">✓ Aprobada</span></article>
+          <article class="ts fila-ts"><div class="ts-cab"><b>21–22 dic</b><span>Motivo: ya hay otras personas de vacaciones</span></div><span class="estado no">Rechazada</span></article>
+        </div>
+        <div class="empuje"><button class="boton">Revisar solicitud</button></div>
+      </aside></div>
+
+      <!-- Prenómina, cartas, te ayudamos, datos, menú, votar, solicitudes -->
+      <div class="vista" id="v-gen"></div>
+    </main>
+
+    <div class="dock" style="grid-area: dock">
+      <div class="dock-esq izq"><svg><use href="#esquina"></use></svg><button class="redondo" id="btn-inicio"><svg><use href="#i-casa"></use></svg>Inicio</button></div>
+      <!-- Cinta de avisos que pasa por debajo del reloj -->
+      <div class="dock-centro cinta" id="cinta">
+        <div class="cinta-ventana" aria-label="Avisos"><div class="cinta-pista" id="cinta-pista" style="transform: translate3d(-150.24px, 0px, 0px);"><div style="display:flex"><button class="aviso-txt" data-cartel="posada"><b>Posada navideña</b><span>Viernes 18 de diciembre</span></button><button class="aviso-txt" data-cartel="aguinaldo"><b>Pago de aguinaldo</b><span>Depósito el 18 de diciembre</span></button><button class="aviso-txt" data-cartel="comedor"><b>Nuevo menú del comedor</b><span>Desde el 30 de noviembre</span></button></div><div style="display:flex"><button class="aviso-txt" data-cartel="posada"><b>Posada navideña</b><span>Viernes 18 de diciembre</span></button><button class="aviso-txt" data-cartel="aguinaldo"><b>Pago de aguinaldo</b><span>Depósito el 18 de diciembre</span></button><button class="aviso-txt" data-cartel="comedor"><b>Nuevo menú del comedor</b><span>Desde el 30 de noviembre</span></button></div></div></div>
+        <div class="puente"><div class="reloj num" data-reloj="">15:44</div><div class="fecha" data-fecha="">Lunes, 7 de diciembre</div></div>
+      </div>
+      <div class="dock-esq der"><svg><use href="#esquina"></use></svg><button class="redondo salir" id="btn-salir"><svg><use href="#i-salir"></use></svg>Salir</button></div>
+    </div>
+  </section>
+</div>
+
+<div class="aviso" id="aviso" role="status"></div>
+
+<!-- Cartel abierto (se abre al tocar un cartel del carrusel) -->
+<div class="cartel-abierto" id="cartel-abierto" hidden="" role="dialog" aria-modal="true" aria-labelledby="cartel-t">
+  <div class="cartel-caja">
+    <img id="cartel-img" alt="">
+    <div><h2 id="cartel-t"></h2><p id="cartel-f"></p><button class="boton" id="cartel-cerrar">Cerrar</button></div>
+  </div>
+</div>
+
+
+
+
+</body></html>

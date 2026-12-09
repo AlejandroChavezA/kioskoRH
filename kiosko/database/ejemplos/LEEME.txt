@@ -1,0 +1,6 @@
+Datos ficticios para probar la importación desde Importar datos.
+1. Sube plantilla-ejemplo.csv: 120 nuevos.
+2. Sube plantilla-ejemplo-2.csv: 1 nuevo, 2 con cambios, 1 ya no viene.
+3. Sube saldos-vacaciones-ejemplo.csv (después de la plantilla): se reconoce solo como saldos de vacaciones.
+   Viene como lo guarda Excel en español: separado por ";", fechas tipo 10-mar-10 y saldos con coma decimal (62,63).
+   118 empleados con saldo, 2 de la plantilla sin saldo y 1 número que no está en la plantilla (aviso).

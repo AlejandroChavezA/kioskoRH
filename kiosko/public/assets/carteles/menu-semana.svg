@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+<!-- Menú de ejemplo (ficticio). RH sube el real como imagen PNG o JPG desde el panel. -->
+<rect width="600" height="800" fill="#006283"/>
+<circle cx="540" cy="70" r="120" fill="#fff" opacity=".07"/><circle cx="40" cy="760" r="150" fill="#fff" opacity=".06"/>
+<text x="40" y="74" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="300" font-size="28" fill="#CFE6EC">Comedor</text>
+<text x="40" y="126" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="50" fill="#fff">Menú de la semana</text>
+<rect x="40" y="146" width="120" height="4" rx="2" fill="#FAA519"/>
+<text x="40" y="184" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="22" fill="#CFE6EC">Del 7 al 12 de diciembre. Incluye sopa, agua y postre.</text>
+<rect x="40" y="208" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="250" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Lunes 7</text>
+<text x="210" y="237" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Pollo en salsa verde</text>
+<text x="210" y="262" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Bistec a la mexicana</text>
+<rect x="40" y="286" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="328" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Martes 8</text>
+<text x="210" y="315" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Albóndigas en chipotle</text>
+<text x="210" y="340" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Pescado empanizado</text>
+<rect x="40" y="364" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="406" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Miércoles 9</text>
+<text x="210" y="393" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Tinga de pollo</text>
+<text x="210" y="418" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Cerdo en adobo</text>
+<rect x="40" y="442" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="484" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Jueves 10</text>
+<text x="210" y="471" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Pechuga a la plancha</text>
+<text x="210" y="496" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Carne de res en su jugo</text>
+<rect x="40" y="520" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="562" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Viernes 11</text>
+<text x="210" y="549" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Filete al ajillo</text>
+<text x="210" y="574" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Enchiladas suizas</text>
+<rect x="40" y="598" width="520" height="68" rx="16" fill="#fff" opacity=".1"/>
+<text x="60" y="640" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="22" fill="#FAA519">Sábado 12</text>
+<text x="210" y="627" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="21" fill="#fff">Pollo rostizado</text>
+<text x="210" y="652" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">Milanesa de res</text>
+<text x="40" y="710" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="20" fill="#fff">Horario del comedor</text>
+<text x="40" y="740" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">1er turno 10:00 a 11:30 · 2do turno 18:00 a 19:30</text>
+<text x="40" y="766" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="19" fill="#CFE6EC">3er turno 2:00 a 3:00</text>
+</svg>

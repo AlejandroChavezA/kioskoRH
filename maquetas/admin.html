@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Kiosko RH Admin</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,300;0,400;0,700;1,400&display=swap">
 <style>
+/* Roboto local (assets/fonts): el panel corre en la intranet, sin internet. */
+@font-face { font-family: "Roboto"; font-style: normal; font-weight: 300 700; font-display: swap; src: url("assets/fonts/roboto-latin.woff2") format("woff2"); }
+@font-face { font-family: "Roboto"; font-style: italic; font-weight: 400; font-display: swap; src: url("assets/fonts/roboto-latin-italic.woff2") format("woff2"); }
 /* Marca Visteon (Brand Guide 2026): Roboto; navy #00293F/#113B5E, teal #006283, blancos, gris #D6D8D1.
    Naranja #F5821F solo como resalte (dato clave, elemento activo). Logo y V-tag no se redibujan.
    Layout: panel de escritorio para trabajo prolongado. Barra lateral navy con las secciones del rol,
@@ -215,18 +215,28 @@ td.der, th.der { text-align: right; }
 /* vista previa de kiosco */
 .kiosco-prev { background: repeating-linear-gradient(0deg, #F7F8F5 0 4px, #ECEEE8 4px 6px); border-radius: 18px; padding: 18px; display: grid; gap: 12px; }
 .kiosco-prev .chip { font-size: 12px; color: var(--suave); }
-.tarjeta-k { border-radius: 22px; overflow: hidden; background: #fff; border: 2px solid var(--gris-marca); max-width: 340px; }
-.tarjeta-k .arte { aspect-ratio: 5 / 3; display: grid; place-content: center; color: #fff; font-weight: 700; font-size: 22px; padding: 16px; text-align: center; }
-.tarjeta-k .pie { padding: 12px 16px 16px; }
-.tarjeta-k .pie b { display: block; font-size: 18px; }
-.tarjeta-k .pie span { font-size: 14px; color: var(--suave); }
+/* aviso: igual que en la cinta del dock del kiosco */
+.cinta-k { background: #fff; border-top: 3px solid var(--teal-claro); border-radius: 14px; padding: 18px 20px; display: flex; align-items: center; gap: 12px; white-space: nowrap; overflow: hidden; font-size: 20px; }
+.cinta-k b { font-weight: 700; }
+.cinta-k span { font-weight: 300; color: var(--suave); }
+.cinta-k::after { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--naranja); flex: none; margin-left: 14px; }
+.cartel-k { display: flex; align-items: center; gap: 14px; background: #fff; border: 2px solid var(--gris-marca); border-radius: 18px; padding: 8px 18px 8px 8px; max-width: 380px; height: 128px; }
+.cartel-k .img { height: 100%; aspect-ratio: 3 / 4; border-radius: 12px; background: #EEF0EB center / cover no-repeat; flex: none; display: grid; place-content: center; font-size: 11px; color: var(--suave); text-align: center; padding: 6px; }
+.cartel-k b { display: block; font-size: 19px; line-height: 1.15; }
+.cartel-k b::after { content: ""; display: block; width: 34px; height: 3px; border-radius: 2px; background: var(--naranja); margin-top: 6px; }
+.cartel-k span { display: block; font-size: 14px; color: var(--suave); margin-top: 6px; }
+.miniatura { width: 42px; aspect-ratio: 3 / 4; border-radius: 6px; background: #EEF0EB center / cover no-repeat; display: inline-block; vertical-align: middle; margin-right: 10px; flex: none; }
+.td-cartel { display: flex; align-items: center; }
+.soltar { display: grid; justify-items: center; gap: 6px; text-align: center; padding: 22px 16px; border: 2px dashed var(--gris-marca); border-radius: 16px; background: #FAFBF8; cursor: pointer; transition: border-color .15s, background .15s; }
+.soltar:hover, .soltar.encima { border-color: var(--teal); background: var(--teal-claro); }
+.soltar svg { width: 28px; height: 28px; color: var(--teal); }
+.soltar b { font-size: 15px; }
+.soltar span { font-size: 13px; color: var(--suave); }
+.soltar input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .campo-k { background: #fff; border-radius: 14px; padding: 12px 14px; display: grid; gap: 4px; border: 2px solid var(--gris-marca); }
 .campo-k span { font-size: 13px; color: var(--suave); }
 .campo-k b { font-size: 17px; }
 .campo-k.nuevo { border-color: var(--naranja); }
-.muestras { display: flex; gap: 8px; }
-.muestra { width: 34px; height: 34px; border-radius: 10px; border: 3px solid transparent; }
-.muestra.on { border-color: var(--naranja); }
 
 /* importación */
 .pasos-imp { display: grid; gap: 10px; }
@@ -343,30 +353,41 @@ td.der, th.der { text-align: right; }
     { id: "VAC-1205", no: "005377", del: "lun 28 dic", al: "mié 30 dic", dias: 3, env: "16 nov", e: "no", quien: "Laura Méndez", motivo: "Esos días hay inventario anual." },
   ];
   const TICKETS = [
-    { id: "TKT-0880", no: "005102", tema: "Vacaciones", t: "Mi saldo de días está mal", cuando: "", fecha: "25 nov", dias: 1, e: "nuevo", hilo: [] },
-    { id: "TKT-0879", no: "004899", tema: "Mi pago", t: "No entiendo un descuento", cuando: "Esta quincena", fecha: "24 nov", dias: 2, e: "nuevo", hilo: [] },
-    { id: "TKT-0876", no: "005377", tema: "Uniforme y equipo", t: "Necesito zapatos de seguridad", cuando: "", fecha: "21 nov", dias: 5, e: "nuevo", hilo: [] },
-    { id: "TKT-0874", no: "003951", tema: "Mi pago", t: "Me falta tiempo extra", cuando: "Esta quincena", fecha: "20 nov", dias: 6, e: "proceso", hilo: [{ rh: true, de: "Daniela Fuentes", txt: "Lo estoy revisando con tu supervisor. Te aviso el viernes." }] },
-    { id: "TKT-0871", no: "004218", tema: "Mis checadas", t: "Me falta una checada", cuando: "La quincena pasada", fecha: "13 nov", dias: 13, e: "proceso", hilo: [{ rh: true, de: "Laura Méndez", txt: "Ya lo revisé con tu supervisor. La checada se corrige y el pago sale en la quincena 22." }] },
-    { id: "TKT-0862", no: "003310", tema: "Mis datos", t: "Cambié de domicilio", cuando: "", fecha: "10 nov", dias: 16, e: "cerrado", hilo: [{ rh: true, de: "Laura Méndez", txt: "Listo, ya quedó tu nuevo domicilio." }] },
+    { id: "TKT-0880", no: "005102", tema: "Vacaciones", t: "Saldo de días incorrecto", cuando: "", fecha: "25 nov", dias: 1, e: "nuevo", hilo: [] },
+    { id: "TKT-0879", no: "004899", tema: "Pago", t: "Duda sobre un descuento", cuando: "Esta quincena", fecha: "24 nov", dias: 2, e: "nuevo", hilo: [] },
+    { id: "TKT-0876", no: "005377", tema: "Uniforme y equipo", t: "Zapatos de seguridad", cuando: "", fecha: "21 nov", dias: 5, e: "nuevo", hilo: [] },
+    { id: "TKT-0874", no: "003951", tema: "Pago", t: "Falta pago de tiempo extra", cuando: "Esta quincena", fecha: "20 nov", dias: 6, e: "proceso", hilo: [{ rh: true, de: "Daniela Fuentes", txt: "Lo estoy revisando con tu supervisor. Te aviso el viernes." }] },
+    { id: "TKT-0871", no: "004218", tema: "Checadas", t: "Falta un registro de checada", cuando: "La quincena pasada", fecha: "13 nov", dias: 13, e: "proceso", hilo: [{ rh: true, de: "Laura Méndez", txt: "Ya lo revisé con tu supervisor. La checada se corrige y el pago sale en la quincena 22." }] },
+    { id: "TKT-0862", no: "003310", tema: "Datos personales", t: "Cambio de domicilio", cuando: "", fecha: "10 nov", dias: 16, e: "cerrado", hilo: [{ rh: true, de: "Laura Méndez", txt: "Listo, ya quedó tu nuevo domicilio." }] },
   ];
   const CARTAS = [
     { id: "CAR-0412", no: "004630", tipo: "Carta con sueldo", para: "Banco", fecha: "25 nov", e: "pend" },
     { id: "CAR-0409", no: "002877", tipo: "Carta con sueldo", para: "Crédito Infonavit", fecha: "24 nov", e: "pend" },
     { id: "CAR-0398", no: "003310", tipo: "Carta con sueldo", para: "Renta", fecha: "19 nov", e: "ok" },
   ];
-  const COLORES = { teal: "#006283", marino: "#113B5E", naranja: "#F5821F", ambar: "#FAA519" };
-  const COMUNICADOS = [
-    { id: 1, t: "Posada navideña", f: "Viernes 18 de diciembre", desde: "2026-11-23", hasta: "2026-12-18", color: "teal", lecturas: 412 },
-    { id: 2, t: "Fecha de pago del aguinaldo", f: "Se deposita el 18 de diciembre", desde: "2026-11-24", hasta: "2026-12-18", color: "marino", lecturas: 538 },
-    { id: 3, t: "Vacuna contra la influenza", f: "Del 1 al 5 de diciembre", desde: "2026-11-25", hasta: "2026-12-05", color: "teal", lecturas: 97 },
-    { id: 4, t: "Nuevo menú del comedor", f: "Desde el lunes 30 de noviembre", desde: "2026-11-30", hasta: "2026-12-31", color: "ambar", lecturas: 0 },
-    { id: 5, t: "Simulacro de evacuación", f: "Jueves 12 de noviembre", desde: "2026-11-05", hasta: "2026-11-12", color: "naranja", lecturas: 864 },
+  // Carteles del carrusel. La maqueta los guarda en localStorage para que el kiosco (misma carpeta
+  // o mismo servidor) los muestre; en el sistema real se guardan en el servidor.
+  const CARTELES_BASE = [
+    { id: "posada", t: "Posada navideña", f: "Viernes 18 de diciembre", img: "assets/carteles/posada.svg", desde: "2026-11-23", hasta: "2026-12-18" },
+    { id: "aguinaldo", t: "Pago de aguinaldo", f: "Depósito el 18 de diciembre", img: "assets/carteles/aguinaldo.svg", desde: "2026-11-24", hasta: "2026-12-18" },
+    { id: "vacuna", t: "Vacuna contra la influenza", f: "Del 1 al 5 de diciembre", img: "assets/carteles/vacuna.svg", desde: "2026-11-25", hasta: "2026-12-05" },
+    { id: "comedor", t: "Nuevo menú del comedor", f: "Desde el 30 de noviembre", img: "assets/carteles/comedor.svg", desde: "2026-11-23", hasta: "2026-12-31" },
+    { id: "simulacro", t: "Simulacro de evacuación", f: "Jueves 12 de noviembre", img: "assets/carteles/vacuna.svg", desde: "2026-11-05", hasta: "2026-11-12" },
   ];
+  const LLAVE_CARTELES = "kiosko-carteles";
+  function leerCarteles() {
+    try { const g = JSON.parse(localStorage.getItem(LLAVE_CARTELES)); if (Array.isArray(g)) return g; } catch (e) { /* sin almacenamiento */ }
+    return CARTELES_BASE.slice();
+  }
+  function guardarCarteles(lista) {
+    try { localStorage.setItem(LLAVE_CARTELES, JSON.stringify(lista)); return true; }
+    catch (e) { return false; }
+  }
+  let CARTELES = leerCarteles();
   const HOY = "2026-11-25";
   // sesiones de kiosco, 12 al 25 de noviembre (domingo la planta no abre)
   const SESIONES = [["jue", 12, 138], ["vie", 13, 151], ["sáb", 14, 96], ["dom", 15, 0], ["lun", 16, 144], ["mar", 17, 139], ["mié", 18, 152], ["jue", 19, 147], ["vie", 20, 158], ["sáb", 21, 102], ["dom", 22, 0], ["lun", 23, 149], ["mar", 24, 155], ["mié", 25, 148]];
-  const POR_TEMA = [["Mi pago", 14], ["Mis checadas", 11], ["Uniforme y equipo", 7], ["Vacaciones", 5], ["Mis datos", 3], ["Otra cosa", 2]];
+  const POR_TEMA = [["Pago", 14], ["Checadas", 11], ["Uniforme y equipo", 7], ["Vacaciones", 5], ["Datos personales", 3], ["Otro asunto", 2]];
   const USUARIOS = [
     { n: "Laura Méndez Ortiz", u: "lmendez", rol: "Admin RH", ult: "Hoy, 9:12", on: true },
     { n: "Daniela Fuentes Lara", u: "dfuentes", rol: "Admin RH", ult: "Ayer, 17:40", on: true },
@@ -403,7 +424,7 @@ td.der, th.der { text-align: right; }
   const st = {
     rol: "rh", ruta: "inicio", vacFiltro: "pend", vacSel: "VAC-1241", rechazo: false,
     tkFiltro: "abiertos", tkSel: "TKT-0880", busca: "", bitFiltro: "todo",
-    comNuevo: { t: "", f: "", color: "teal", desde: "2026-11-26", hasta: "2026-12-11" },
+    comNuevo: { t: "", f: "", desde: "2026-11-26", hasta: "2026-12-11", img: null, archivo: "" },
     imp: null, params: { sesion: 2, pin: 3, anticip: 3, retencion: 5 },
   };
   const NAV = {
@@ -416,7 +437,7 @@ td.der, th.der { text-align: right; }
     vacaciones: ["Vacaciones", "Revisa cada solicitud antes de aprobarla"],
     reportes: ["Reportes", "Lo que los empleados mandaron desde el kiosco"],
     cartas: ["Cartas por validar", "Las cartas con sueldo pasan por RH antes de entregarse"],
-    comunicados: ["Comunicados", "Lo que se ve en los kioscos"],
+    comunicados: ["Comunicados", "Avisos de la cinta de los kioscos"],
     empleados: ["Empleados", "Vienen de la plantilla. Se actualizan con cada importación"],
     usuarios: ["Usuarios y roles", "Quién entra a este panel y qué puede hacer"],
     campos: ["Campos de Mis datos", "Activa campos sin tocar código"],
@@ -653,51 +674,91 @@ td.der, th.der { text-align: right; }
     };
   };
 
+  // Reduce la imagen a un tamaño de cartel (lado mayor 1400 px) para no llenar el almacenamiento
+  function prepararImagen(archivo) {
+    return new Promise((ok, mal) => {
+      const url = URL.createObjectURL(archivo), im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+        const c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k);
+        const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); ok(c.toDataURL("image/jpeg", .85));
+      };
+      im.onerror = () => { URL.revokeObjectURL(url); mal(); };
+      im.src = url;
+    });
+  }
+
   VISTAS.comunicados = () => {
     const n = st.comNuevo;
+    const fondo = i => i ? `background-image:url('${i.replace(/'/g, "%27")}')` : "";
     $("#main").innerHTML = `
       <div class="rejilla r-3-2">
         <section class="tarjeta">
-          <div class="cab"><div><h2>Publicados y programados</h2><p>Un comunicado sale de los kioscos solo cuando termina su vigencia</p></div></div>
+          <div class="cab"><div><h2>Avisos publicados y programados</h2><p>Cada aviso sale de la cinta cuando termina su vigencia</p></div></div>
           <div class="tabla-caja"><table>
-            <thead><tr><th>Comunicado</th><th>Vigencia</th><th class="der">Lo leyeron</th><th>Estado</th></tr></thead>
-            <tbody>${COMUNICADOS.map(c => `<tr>
-              <td><b><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${COLORES[c.color]};margin-right:8px"></i>${esc(c.t)}</b><span class="sub">${esc(c.f)}</span></td>
+            <thead><tr><th>Aviso</th><th>Vigencia</th><th>Estado</th><th class="der">Acción</th></tr></thead>
+            <tbody>${CARTELES.map(c => `<tr>
+              <td><div class="td-cartel">${c.img ? `<span class="miniatura" style="${fondo(c.img)}"></span>` : ""}<div><b>${esc(c.t)}</b><span class="sub">${esc(c.f)}</span></div></div></td>
               <td class="num">${c.desde.slice(8)}/${c.desde.slice(5, 7)} al ${c.hasta.slice(8)}/${c.hasta.slice(5, 7)}</td>
-              <td class="der num">${c.lecturas.toLocaleString("es-MX")}</td><td>${chip(vigencia(c))}</td></tr>`).join("")}</tbody>
+              <td>${chip(vigencia(c))}</td>
+              <td class="der"><button class="boton claro mini" data-quitar="${esc(c.id)}">${ico("i-x")}Quitar</button></td></tr>`).join("")}</tbody>
           </table></div>
         </section>
         <section class="tarjeta">
-          <div class="cab"><div><h2>Nuevo comunicado</h2><p>Así se verá en el kiosco</p></div></div>
+          <div class="cab"><div><h2>Nuevo aviso</h2><p>El texto pasa por la parte inferior del kiosco</p></div></div>
           <div class="form">
-            <div class="campo"><label for="c-titulo">Título</label><input id="c-titulo" maxlength="40" value="${esc(n.t)}" placeholder="Ejemplo: Cambio de horario del comedor"><span class="ayuda">Corto y claro. Máximo 40 letras.</span></div>
-            <div class="campo"><label for="c-fecha">Cuándo o qué</label><input id="c-fecha" maxlength="50" value="${esc(n.f)}" placeholder="Ejemplo: Desde el lunes 7 de diciembre"></div>
+            <div class="campo"><label for="c-titulo">Aviso</label><input id="c-titulo" maxlength="40" value="${esc(n.t)}" placeholder="Ejemplo: Torneo de fútbol"><span class="ayuda">Máximo 40 caracteres.</span></div>
+            <div class="campo"><label for="c-fecha">Fecha o detalle</label><input id="c-fecha" maxlength="50" value="${esc(n.f)}" placeholder="Ejemplo: Sábado 12 de diciembre, 9:00"></div>
             <div class="form-2">
               <div class="campo"><label for="c-desde">Se muestra desde</label><input id="c-desde" type="date" value="${n.desde}"></div>
               <div class="campo"><label for="c-hasta">Hasta</label><input id="c-hasta" type="date" value="${n.hasta}"></div>
             </div>
-            <div class="campo"><label>Color de la tarjeta</label><div class="muestras">${Object.entries(COLORES).map(([k, c]) => `<button class="muestra ${n.color === k ? "on" : ""}" style="background:${c}" data-color="${k}" aria-label="Color ${k}"></button>`).join("")}</div></div>
-            <div class="kiosco-prev"><span class="chip">Vista previa en el kiosco</span>
-              <div class="tarjeta-k"><div class="arte" id="prev-arte" style="background:${COLORES[n.color]}">${esc(n.t) || "Tu título aquí"}</div><div class="pie"><b id="prev-t">${esc(n.t) || "Tu título aquí"}</b><span id="prev-f">${esc(n.f) || "La fecha o el detalle"}</span></div></div>
+            <label class="soltar" id="soltar">
+              <input type="file" id="c-img" accept="image/png,image/jpeg">
+              ${ico("i-subir")}<b>${n.archivo ? esc(n.archivo) : "Agregar cartel (opcional)"}</b><span>${n.archivo ? "Haz clic para cambiarla" : "PNG o JPG. Se abre al tocar el aviso en el kiosco"}</span>
+            </label>
+            <div class="kiosco-prev"><span class="chip">Vista previa en la cinta</span>
+              <div class="cinta-k"><b id="prev-t">${esc(n.t) || "Texto del aviso"}</b><span id="prev-f">${esc(n.f) || "Fecha o detalle"}</span></div>
             </div>
-            <div class="acciones" style="justify-content:flex-start"><button class="boton" id="publicar" ${n.t ? "" : "disabled"}>${ico("i-megafono")}Publicar en los kioscos</button></div>
+            <div class="acciones" style="justify-content:flex-start"><button class="boton" id="publicar" ${n.t.trim() ? "" : "disabled"}>${ico("i-megafono")}Publicar en los kioscos</button></div>
           </div>
         </section>
       </div>`;
     const sync = () => {
       n.t = $("#c-titulo").value; n.f = $("#c-fecha").value; n.desde = $("#c-desde").value; n.hasta = $("#c-hasta").value;
-      $("#prev-t").textContent = n.t || "Tu título aquí"; $("#prev-arte").textContent = n.t || "Tu título aquí"; $("#prev-f").textContent = n.f || "La fecha o el detalle";
+      $("#prev-t").textContent = n.t || "Texto del aviso"; $("#prev-f").textContent = n.f || "Fecha o detalle";
       $("#publicar").disabled = !n.t.trim();
     };
     $$("#c-titulo, #c-fecha, #c-desde, #c-hasta").forEach(i => i.addEventListener("input", sync));
+    const tomar = async archivo => {
+      if (!archivo) return;
+      if (!/^image\/(png|jpeg)$/.test(archivo.type)) return toast("El archivo debe ser una imagen PNG o JPG.");
+      if (archivo.size > 10 * 1024 * 1024) return toast("La imagen pesa más de 10 MB. Redúcela e inténtalo de nuevo.");
+      try { n.img = await prepararImagen(archivo); n.archivo = archivo.name; VISTAS.comunicados(); }
+      catch (e) { toast("No se pudo leer la imagen. Prueba con otro archivo."); }
+    };
+    $("#c-img").addEventListener("change", e => tomar(e.target.files[0]));
+    const z = $("#soltar");
+    ["dragenter", "dragover"].forEach(t => z.addEventListener(t, e => { e.preventDefault(); z.classList.add("encima"); }));
+    ["dragleave", "drop"].forEach(t => z.addEventListener(t, () => z.classList.remove("encima")));
+    z.addEventListener("drop", e => { e.preventDefault(); tomar(e.dataTransfer.files[0]); });
     $("#main").onclick = ev => {
-      const c = ev.target.closest("[data-color]"); if (c) { n.color = c.dataset.color; return VISTAS.comunicados(); }
+      const q = ev.target.closest("[data-quitar]");
+      if (q) {
+        const c = CARTELES.find(x => x.id === q.dataset.quitar);
+        CARTELES = CARTELES.filter(x => x !== c); guardarCarteles(CARTELES);
+        bitacora(yo(), "Quitó un aviso", c.t, "accion"); toast("Aviso quitado de los kioscos."); return VISTAS.comunicados();
+      }
       if (ev.target.closest("#publicar")) {
-        if (n.hasta < n.desde) return toast('La fecha "Hasta" va después de "Se muestra desde".');
-        COMUNICADOS.unshift({ id: Date.now(), t: n.t.trim(), f: n.f.trim(), desde: n.desde, hasta: n.hasta, color: n.color, lecturas: 0 });
-        bitacora(yo(), "Publicó un comunicado", n.t.trim(), "accion");
-        st.comNuevo = { t: "", f: "", color: "teal", desde: "2026-11-26", hasta: "2026-12-11" };
-        toast(n.desde > HOY ? "Programado. Aparece en los kioscos en la fecha que elegiste." : "Publicado. Ya se ve en los kioscos."); VISTAS.comunicados();
+        if (n.hasta < n.desde) return toast('La fecha "Hasta" debe ser posterior a "Se muestra desde".');
+        const nuevo = { id: "c" + Date.now(), t: n.t.trim(), f: n.f.trim(), img: n.img, desde: n.desde, hasta: n.hasta };
+        const lista = [nuevo, ...CARTELES];
+        if (!guardarCarteles(lista)) return toast("No hay espacio para más imágenes en esta maqueta. Quita un aviso con cartel e inténtalo de nuevo.");
+        CARTELES = lista;
+        bitacora(yo(), "Publicó un aviso", nuevo.t, "accion");
+        st.comNuevo = { t: "", f: "", desde: "2026-11-26", hasta: "2026-12-11", img: null, archivo: "" };
+        toast(nuevo.desde > HOY ? "Programado. Aparece en los kioscos en la fecha indicada." : "Publicado. Ya aparece en la cinta de los kioscos."); VISTAS.comunicados();
       }
     };
   };

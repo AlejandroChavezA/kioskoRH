@@ -1,0 +1,120 @@
+Planta;Número;Nombre;Ingreso;Puesto;Categoria;Turno;Tabla Prestaciones;Nombre Supervisor;Numero Departamento;Nombre Departamento;Saldo Total sumando Proporcion
+PLANTA1;4000;Laura Castillo Díaz;2-feb-25;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;22,67
+PLANTA1;4007;Ana Núñez Cruz;27-oct-13;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;10,56
+PLANTA1;4014;Juan Rangel Torres;27-nov-14;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;45,57
+PLANTA1;4021;Valeria Peña Gómez;8-mar-23;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;5,07
+PLANTA1;4028;Ricardo Ortega Flores;16-jul-12;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;37,51
+PLANTA1;4042;José Navarro Torres;24-abr-18;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;25,60
+PLANTA1;4049;Ricardo Gómez Díaz;5-feb-14;Operador de inyección;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;4,06
+PLANTA1;4056;Jorge Salinas Rangel;5-dic-25;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;35,52
+PLANTA1;4063;Patricia Morales Navarro;6-feb-17;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;2,62
+PLANTA1;4070;Fernanda Castillo Jiménez;20-jun-19;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;30,36
+PLANTA1;4077;Sofía Silva Ortega;1-abr-20;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;4,89
+PLANTA1;4084;Miguel Núñez Núñez;11-nov-15;Almacenista;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;6,35
+PLANTA1;4091;Sofía Silva Jiménez;23-oct-17;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;29,72
+PLANTA1;4098;Héctor Hernández Silva;12-nov-13;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;57,88
+PLANTA1;4105;Fernanda Morales Ortega;5-ene-14;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;8,67
+PLANTA1;4112;Juan Ruiz Castillo;28-abr-25;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;15,63
+PLANTA1;4119;Jorge Peña Rangel;14-sep-14;Almacenista;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;43,92
+PLANTA1;4126;Juan Núñez Ramírez;22-sep-20;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;66,34
+PLANTA1;4133;Ana Peña Flores;17-oct-20;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;40,40
+PLANTA1;4140;Ricardo Vega Díaz;11-feb-22;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;27,77
+PLANTA1;4147;Gabriela Reyes Vega;16-mar-22;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;68,34
+PLANTA1;4154;Jorge Hernández Flores;15-ago-23;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;3,26
+PLANTA1;4161;Sofía Jiménez Ramírez;9-mar-25;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;60,09
+PLANTA1;4168;Ana Jiménez Hernández;3-may-13;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;20,27
+PLANTA1;4175;Rosa Ramírez Ruiz;8-feb-14;Supervisor de línea;Confianza;2do turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;10,10
+PLANTA1;4182;Jorge Hernández Jiménez;1-ene-23;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;8,25
+PLANTA1;4189;Daniela Torres Navarro;11-abr-25;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;21,59
+PLANTA1;4196;Ana Díaz Ruiz;10-oct-15;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;57,13
+PLANTA1;4203;Óscar Flores Reyes;10-abr-17;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;12,65
+PLANTA1;4210;María Morales Jiménez;5-jul-21;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;40,71
+PLANTA1;4217;Alejandro Castillo Torres;20-nov-14;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;44,72
+PLANTA1;4224;Jorge Vega Díaz;18-ene-22;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;26,07
+PLANTA1;4231;Alejandro Jiménez Morales;8-dic-24;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;38,34
+PLANTA1;4238;Patricia Morales Salinas;11-may-22;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;4,40
+PLANTA1;4245;Patricia Silva Torres;17-may-19;Supervisor de línea;Confianza;2do turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;4,17
+PLANTA1;4252;Daniela Peña Jiménez;7-abr-13;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;14,42
+PLANTA1;4259;Jorge Reyes Silva;13-ene-14;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;47,63
+PLANTA1;4266;Laura Hernández Flores;27-jul-13;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;29,93
+PLANTA1;4273;Ricardo Jiménez Ramírez;4-ene-25;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;21,99
+PLANTA1;4287;Ricardo Flores Torres;9-dic-23;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;40,99
+PLANTA1;4294;Patricia Ruiz Silva;8-ago-17;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;31,72
+PLANTA1;4301;Jorge Jiménez Rangel;1-dic-25;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;20,98
+PLANTA1;4308;Daniela Ruiz Navarro;9-abr-18;Operador de ensamble;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;55,61
+PLANTA1;4315;Daniela Peña Peña;26-feb-15;Operador de inyección;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;48,93
+PLANTA1;4322;Carlos Castillo Jiménez;21-jul-23;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;17,09
+PLANTA1;4329;Sofía Flores Reyes;17-abr-20;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;40,21
+PLANTA1;4336;Sofía Reyes Cruz;8-ago-12;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;36,76
+PLANTA1;4343;Patricia Silva Navarro;25-abr-15;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;61,26
+PLANTA1;4350;José Salinas Castillo;2-abr-12;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;51,06
+PLANTA1;4357;Daniela Peña Ramírez;22-dic-18;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;20,16
+PLANTA1;4364;Patricia Díaz Gómez;27-jul-13;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;68,61
+PLANTA1;4371;Fernanda Ramírez Díaz;15-feb-24;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;8,26
+PLANTA1;4378;Laura Jiménez Torres;24-oct-24;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;29,27
+PLANTA1;4385;María Torres Castillo;8-jun-25;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;53,00
+PLANTA1;4392;José Silva Núñez;11-mar-18;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;10,64
+PLANTA1;4399;Gabriela Salinas Reyes;18-nov-24;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;34,23
+PLANTA1;4406;Luis Reyes Reyes;10-oct-15;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;2,74
+PLANTA1;4413;Alejandro Reyes Peña;2-may-15;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;46,78
+PLANTA1;4420;María Vega Salinas;20-jun-15;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;53,52
+PLANTA1;4427;Héctor Torres Morales;2-ago-20;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;40,11
+PLANTA1;4434;José Torres Rangel;14-jul-12;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;61,28
+PLANTA1;4441;Ana Díaz Rangel;15-mar-14;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;21,96
+PLANTA1;4448;Carlos Ortega Ruiz;3-feb-18;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;48,67
+PLANTA1;4455;Miguel Salinas Díaz;28-abr-25;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;41,61
+PLANTA1;4462;Patricia Ramírez Núñez;2-nov-25;Supervisor de línea;Confianza;2do turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;40,59
+PLANTA1;4469;Jorge Peña Ruiz;6-ene-12;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;31,93
+PLANTA1;4476;Ricardo Gómez Morales;17-sep-22;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;58,80
+PLANTA1;4483;Rosa Hernández Morales;24-dic-25;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;66,13
+PLANTA1;4490;Laura Salinas Jiménez;5-may-20;Técnico de mantenimiento;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;33,19
+PLANTA1;4497;Luis Jiménez Flores;6-may-13;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;46,49
+PLANTA1;4504;Jorge Jiménez Díaz;19-mar-17;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;4,25
+PLANTA1;4511;María Ramírez Reyes;10-oct-22;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;49,10
+PLANTA1;4518;María Rangel Gómez;4-sep-17;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;45,30
+PLANTA1;4525;Miguel Castillo Peña;3-nov-14;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;69,52
+PLANTA1;4532;Daniela Silva Reyes;1-ene-12;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;57,53
+PLANTA1;4539;Ricardo Navarro Ruiz;21-sep-22;Almacenista;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;19,92
+PLANTA1;4546;Óscar Hernández Díaz;24-ago-13;Técnico de mantenimiento;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;27,01
+PLANTA1;4553;José Jiménez Núñez;14-nov-24;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;46,81
+PLANTA1;4560;Laura Navarro Díaz;20-abr-18;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;1,58
+PLANTA1;4567;Patricia Díaz Salinas;3-oct-14;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;32,32
+PLANTA1;4574;José Morales Ramírez;28-oct-24;Operador de ensamble;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;11,76
+PLANTA1;4581;Ana Torres Silva;5-feb-24;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;8,20
+PLANTA1;4588;Jorge Flores Salinas;16-may-21;Almacenista;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;4,13
+PLANTA1;4595;Ana Rangel Torres;14-ene-20;Operador de inyección;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;53,78
+PLANTA1;4602;Jorge Ruiz Jiménez;6-may-25;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;9,05
+PLANTA1;4609;Fernanda Morales Cruz;1-jun-15;Supervisor de línea;Confianza;2do turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;17,33
+PLANTA1;4616;Héctor Ramírez Gómez;11-sep-14;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;27,37
+PLANTA1;4623;Patricia Jiménez Torres;27-oct-14;Supervisor de línea;Confianza;3er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;61,00
+PLANTA1;4630;Juan Ortega Vega;13-mar-14;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;5,64
+PLANTA1;4637;Ricardo Reyes Ruiz;10-ago-12;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;31,44
+PLANTA1;4644;Miguel Rangel Reyes;6-nov-13;Supervisor de línea;Confianza;2do turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;38,46
+PLANTA1;4651;Ricardo Silva Peña;20-jul-20;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;61,84
+PLANTA1;4658;Patricia Ruiz Gómez;28-oct-19;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;57,35
+PLANTA1;4665;Luis Díaz Ruiz;24-oct-17;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;60,48
+PLANTA1;4672;Jorge Rangel Jiménez;8-may-23;Operador de ensamble;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;19,49
+PLANTA1;4679;Rosa Gómez Cruz;10-sep-22;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;29,07
+PLANTA1;4686;María Jiménez Gómez;21-may-17;Operador de inyección;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;25,11
+PLANTA1;4693;Ana Rangel Flores;17-jun-22;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;61,89
+PLANTA1;4700;Miguel Ortega Peña;26-mar-15;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;67,04
+PLANTA1;4707;Juan Núñez Vega;14-abr-25;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;10,56
+PLANTA1;4714;Óscar Salinas Hernández;27-jun-19;Operador de inyección;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;130;Inyección;12,34
+PLANTA1;4721;María Hernández Salinas;22-dic-17;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;16,24
+PLANTA1;4728;Jorge Flores Silva;18-abr-16;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;16,33
+PLANTA1;4735;Daniela Gómez Navarro;16-feb-17;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;33,95
+PLANTA1;4742;Valeria Ramírez Díaz;4-ene-12;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;41,24
+PLANTA1;4749;Gabriela Ortega Vega;6-ene-18;Supervisor de línea;Confianza;1er turno;Confianza;Patricia Navarro Gómez;100;Ensamble final;18,39
+PLANTA1;4756;Ricardo Rangel Rangel;16-oct-20;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;0,29
+PLANTA1;4763;Ricardo Núñez Vega;21-ago-15;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;29,33
+PLANTA1;4770;Sofía Rangel Reyes;24-dic-14;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;25,85
+PLANTA1;4777;Sofía Ramírez Ramírez;2-ene-22;Operador de ensamble;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;39,64
+PLANTA1;4784;Luis Castillo Vega;21-mar-22;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;66,72
+PLANTA1;4791;Héctor Hernández Castillo;27-may-21;Almacenista;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;48,33
+PLANTA1;4798;Luis Rangel Ramírez;27-mar-24;Inspector de calidad;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;36,08
+PLANTA1;4805;Fernanda Navarro Reyes;20-ene-22;Inspector de calidad;Sindicalizado;2do turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;43,23
+PLANTA1;4812;Ana Reyes Díaz;17-may-25;Almacenista;Sindicalizado;3er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;47,33
+PLANTA1;4819;Valeria Rangel Gómez;25-sep-25;Técnico de mantenimiento;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;140;Mantenimiento;3,78
+PLANTA1;4826;María Gómez Jiménez;20-ene-13;Almacenista;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;110;Almacén;62,97
+PLANTA1;4833;Valeria Salinas Castillo;27-ene-17;Inspector de calidad;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;120;Calidad;54,60
+PLANTA1;9990;Persona Que No Está En Plantilla;1-jun-24;Operador de ensamble;Sindicalizado;1er turno;Sindicalizado LFT;Patricia Navarro Gómez;100;Ensamble final;61,22

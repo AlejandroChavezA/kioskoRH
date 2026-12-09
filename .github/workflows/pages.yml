@@ -1,4 +1,4 @@
-name: Publicar maqueta en GitHub Pages
+name: Publicar demo en GitHub Pages
 
 on:
   push:
@@ -20,15 +20,28 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      # Las maquetas son documentos completos: se copian tal cual.
-      # El kiosco también se sirve como index.html.
-      - name: Armar sitio
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          tools: composer
+
+      - name: Instalar dependencias
+        working-directory: kiosko
+        run: composer install --no-dev --no-interaction --prefer-dist --no-progress
+
+      # La demo es el mismo kiosco y el mismo panel (mismas vistas, CSS y JS), sin servidor ni base de datos:
+      # resources/demo/demo-api.js contesta en el navegador y guarda en localStorage. Solo los cuatro usuarios de prueba.
+      - name: Armar la demo
+        working-directory: kiosko
+        env:
+          SESSION_DRIVER: array
+          CACHE_STORE: array
+          DB_CONNECTION: sqlite
+          DB_DATABASE: ':memory:'
         run: |
-          mkdir -p _site
-          cp maquetas/*.html _site/
-          cp maquetas/kiosko.html _site/index.html
-          if [ -d maquetas/assets ]; then cp -R maquetas/assets _site/; fi
-          touch _site/.nojekyll
+          export APP_KEY="base64:$(php -r 'echo base64_encode(random_bytes(32));')"
+          php artisan demo:construir ../_site
+          touch ../_site/.nojekyll
 
       - uses: actions/configure-pages@v6
       - uses: actions/upload-pages-artifact@v5

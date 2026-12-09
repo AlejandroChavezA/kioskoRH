@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" width="600" height="800">
+<rect width="600" height="800" fill="#113B5E"/>
+<g fill="#fff" opacity=".08"><circle cx="80" cy="110" r="70"/><circle cx="520" cy="620" r="110"/><circle cx="500" cy="90" r="36"/></g>
+<rect x="170" y="200" width="260" height="200" rx="22" fill="#fff"/>
+<rect x="148" y="160" width="304" height="64" rx="18" fill="#DDEEF2"/>
+<rect x="280" y="160" width="40" height="240" fill="#F5821F"/>
+<path d="M300 160c-30-56-104-48-80-8 12 16 48 12 80 8zM300 160c30-56 104-48 80-8-12 16-48 12-80 8z" fill="#F5821F"/>
+<text x="300" y="520" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="300" font-size="40" fill="#fff">Pago de</text>
+<text x="300" y="596" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="80" fill="#fff">Aguinaldo</text>
+<rect x="150" y="630" width="300" height="4" rx="2" fill="#F5821F"/>
+<text x="300" y="684" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="700" font-size="30" fill="#fff">Depósito: 18 de diciembre</text>
+<text x="300" y="726" text-anchor="middle" font-family="Roboto, Arial, Helvetica, sans-serif" font-weight="400" font-size="24" fill="#CFE6EC">15 días de salario</text>
+</svg>
