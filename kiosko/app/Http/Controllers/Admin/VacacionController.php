@@ -9,8 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Bandeja de vacaciones de RH. Solo se aprueban o rechazan las que ya autorizó el jefe directo (con_rh).
- * Las que siguen con el jefe se ven, pero RH no las toca.
+ * Vacaciones y permisos sin goce de sueldo para RH. La aprobación del jefe directo es la final (cliente,
+ * diciembre 2026): RH las ve como reporte. Solo aprueba o rechaza las de quien no tiene jefe en la plantilla (con_rh).
  */
 class VacacionController extends Controller
 {
@@ -36,8 +36,9 @@ class VacacionController extends Controller
                 $cruces = in_array($s->estado, [SolicitudVacaciones::CON_JEFE, SolicitudVacaciones::CON_RH], true) && $e->seccion
                     ? $activas->filter(fn ($o) => $o->id !== $s->id && $o->empleado_id !== $s->empleado_id
                         && $o->empleado->seccion === $e->seccion
-                        && $o->fecha_inicio->lte($s->fecha_fin) && $o->fecha_fin->gte($s->fecha_inicio))
-                        ->map(fn ($o) => ['nombre' => $o->empleado->nombre, 'inicio' => $o->fecha_inicio->format('Y-m-d'), 'fin' => $o->fecha_fin->format('Y-m-d'), 'estado' => self::PARA_RH[$o->estado]])
+                        && $o->fecha_inicio->lte($s->fecha_fin) && $o->fecha_fin->gte($s->fecha_inicio)
+                        && array_intersect($o->diasPedidos(), $s->diasPedidos()) !== [])   // días sueltos: que de verdad coincida alguno
+                        ->map(fn ($o) => ['nombre' => $o->empleado->nombre, 'inicio' => $o->fecha_inicio->format('Y-m-d'), 'fin' => $o->fecha_fin->format('Y-m-d'), 'fechas' => $o->diasPedidos(), 'estado' => self::PARA_RH[$o->estado]])
                         ->values()
                     : [];
 
@@ -45,6 +46,7 @@ class VacacionController extends Controller
                     'id' => $s->id,
                     'folio' => $s->folio,
                     'estado' => $s->estado,
+                    ...$s->partes(),
                     'empleado' => ['numero' => $e->numero_nomina, 'nombre' => $e->nombre, 'puesto' => $e->puesto, 'seccion' => $e->seccion, 'turno' => $e->turno],
                     'inicio' => $s->fecha_inicio->format('Y-m-d'),
                     'fin' => $s->fecha_fin->format('Y-m-d'),

@@ -9,7 +9,6 @@ use App\Support\Cartas;
 use App\Support\Turnos;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 /**
@@ -63,19 +62,17 @@ class CartaController extends Controller
 
         Bitacora::registrar('accion', 'Abrió cartas para imprimir', $cartas->pluck('folio')->implode(', '), null, $request->user()->id);
 
-        $fecha = fn (?Carbon $d) => $d?->locale('es')->translatedFormat('j \d\e F \d\e Y');
-
         return view('cartas-imprimir', [
-            'hoy' => $fecha(now()),
+            'hoy' => Cartas::fecha(now()),
             'empresa' => config('kiosko.cartas.empresa'),
             'firma' => config('kiosko.cartas.firma'),
+            'remitente' => Cartas::remitente(),
+            // el membrete del cliente se copia a cada servidor; sin él, la carta sale con el nombre de la empresa en texto
+            'membrete' => is_file(public_path('assets/membrete/logo.svg')) && is_file(public_path('assets/membrete/pie.svg')),
             'cartas' => $cartas->map(fn (SolicitudCarta $c) => [
                 'folio' => $c->folio,
                 'constancia' => $c->constancia,
-                'titulo' => Cartas::CONSTANCIAS[$c->constancia] ?? 'Constancia',
-                'para' => Cartas::para($c->tramite),
-                'e' => $c->empleado,
-                'ingreso' => $fecha($c->empleado->fecha_ingreso),
+                'datos' => Cartas::datos($c->empleado),
                 'turno' => Turnos::de($c->empleado->turno),
             ]),
         ]);

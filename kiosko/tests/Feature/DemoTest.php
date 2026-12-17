@@ -33,8 +33,8 @@ class DemoTest extends TestCase
             // solo los cuatro de prueba, con el NSS que repite su dígito
             $js = File::get("{$salida}/js/demo-datos.js");
             $datos = json_decode(substr($js, strpos($js, '{'), strrpos($js, '}') - strpos($js, '{') + 1), true);
-            $this->assertSame(['111111', '222222', '333333', '444444'], array_column($datos['empleados'], 'numero_nomina'));
-            $this->assertSame(['11111111111', '22222222222', '33333333333', '44444444444'], array_column($datos['empleados'], 'nss'));
+            $this->assertSame(['111111', '222222', '333333', '444444', '555555'], array_column($datos['empleados'], 'numero_nomina'));
+            $this->assertSame(['11111111111', '22222222222', '33333333333', '44444444444', '55555555555'], array_column($datos['empleados'], 'nss'));
             $this->assertSame(['PRUEBA'], array_values(array_unique(array_column($datos['empleados'], 'planta'))));
 
             // no vacía una carpeta que no sea una demo anterior

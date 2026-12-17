@@ -13,23 +13,33 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 /**
  * Vacaciones en el kiosco.
- * - El empleado pide sus fechas y firma con su número de seguro social.
+ * - El empleado toca cada día que quiere (uno por uno, pueden no ser seguidos) y firma con su número de seguro social.
+ *   También se acepta un periodo (inicio y fin): cuenta sus días laborables, como antes.
  * - El saldo sale del archivo de saldos de vacaciones (ver Vacaciones::saldoDe); sin saldo cargado no se bloquea.
- * - Su jefe directo (Clave Supervisor) la autoriza o la rechaza desde "Solicitudes de mi equipo".
- * - Ya autorizada pasa a RH, que la aprueba en el panel. Sin jefe registrado, va directo a RH.
+ * - Si no le alcanzan los días, puede pedir el resto sin goce de sueldo: primero se usan sus días de vacaciones
+ *   (enteros) y lo que falta va sin goce. Pide 3 y tiene 2 → 2 de vacaciones y 1 sin goce.
+ * - Con `tipo: sin_goce` es un permiso sin goce de sueldo: todos los días sin goce aunque tenga vacaciones
+ *   (para no gastarlas). Mismo calendario, misma firma y mismo camino con su jefe.
+ * - Su jefe directo (Clave Supervisor) la aprueba o la rechaza desde "Solicitudes de mi equipo", y con eso
+ *   queda aprobada: solo se piden días que sí tiene (cliente, diciembre 2026). RH la ve en su reporte del panel.
+ * - Sin jefe registrado, va directo a RH, que la aprueba en el panel.
  */
 class VacacionesController extends Controller
 {
+    /** Días que se pueden pedir en una sola solicitud */
+    private const MAX_DIAS = 60;
+
     public function __construct(private Vacaciones $vacaciones) {}
 
     /** Calendario y las solicitudes propias */
     public function index(Request $request): JsonResponse
     {
         $e = $this->yo($request);
-        $mias = SolicitudVacaciones::with('jefe')->where('empleado_id', $e->id)->latest('id')->limit(30)->get();
+        $mias = SolicitudVacaciones::with(['jefe', 'empleado'])->where('empleado_id', $e->id)->latest('id')->limit(30)->get();
 
         return response()->json([
             'calendario' => $this->vacaciones->calendario($e),
@@ -42,11 +52,18 @@ class VacacionesController extends Controller
     public function store(Request $request): JsonResponse
     {
         $datos = $request->validate([
-            'inicio' => ['required', 'date_format:Y-m-d'],
-            'fin' => ['required', 'date_format:Y-m-d', 'after_or_equal:inicio'],
+            'fechas' => ['required_without:inicio', 'array', 'min:1', 'max:'.self::MAX_DIAS],
+            'fechas.*' => ['date_format:Y-m-d', 'distinct'],
+            'inicio' => ['required_without:fechas', 'date_format:Y-m-d'],
+            'fin' => ['required_with:inicio', 'date_format:Y-m-d', 'after_or_equal:inicio'],
             'nss' => ['required', 'string', 'regex:/^\d{11}$/'],
+            'sin_goce' => ['nullable', 'boolean'], // aceptó que los días que no alcanzan vayan sin goce de sueldo
+            'tipo' => ['nullable', Rule::in(['vacaciones', 'sin_goce'])], // sin_goce: permiso sin goce de sueldo; no usa sus vacaciones
         ], [
             'fin.after_or_equal' => 'El último día no puede ser antes del primero.',
+            'fechas.required_without' => 'Selecciona en el calendario los días que quieres.',
+            'fechas.max' => 'Puedes solicitar hasta '.self::MAX_DIAS.' días a la vez.',
+            'fechas.*.distinct' => 'Seleccionaste el mismo día dos veces.',
             'nss.*' => 'Firma con tu número de seguro social (11 dígitos).',
             '*.date_format' => 'Selecciona las fechas en el calendario.',
         ]);
@@ -70,36 +87,66 @@ class VacacionesController extends Controller
         $acceso->forceFill(['intentos_fallidos' => 0])->save();
 
         $cal = $this->vacaciones->calendario($e);
-        $inicio = CarbonImmutable::parse($datos['inicio']);
-        $fin = CarbonImmutable::parse($datos['fin']);
-        if ($datos['inicio'] < $cal['primer_dia'] || $datos['fin'] > $cal['ultimo_dia']) {
-            return $this->error('Esas fechas ya no se pueden solicitar. Selecciona otras en el calendario.');
-        }
-        $cuenta = $this->vacaciones->contar($inicio, $fin, $cal['laborables']);
+        $cuenta = isset($datos['fechas'])
+            ? $this->vacaciones->contarDias($datos['fechas'], $cal['laborables'])
+            : $this->vacaciones->contar(CarbonImmutable::parse($datos['inicio']), CarbonImmutable::parse($datos['fin']), $cal['laborables']);
+        $primero = $cuenta['fechas'][0] ?? $datos['inicio'] ?? null;
+        $ultimo = $cuenta['fechas'] ? end($cuenta['fechas']) : ($datos['fin'] ?? null);
         if ($cuenta['bloqueados']) {
             return $this->error('En esas fechas no se autorizan vacaciones ('.mb_strtolower($cal['bloqueados'][$cuenta['bloqueados'][0]]).'). Selecciona otras.');
+        }
+        if (! empty($cuenta['no_laborables'])) {
+            return $this->error('Seleccionaste un día de descanso o festivo. Selecciona solo días que trabajas.');
         }
         if ($cuenta['dias'] === 0) {
             return $this->error('Las fechas seleccionadas son días de descanso. Selecciona al menos un día laboral.');
         }
-        // sin saldo cargado no se bloquea: RH lo revisa al aprobar
-        $saldo = $this->vacaciones->saldoDe($e);
-        if ($saldo !== null && $cuenta['dias'] > $saldo['disponibles']) {
-            $disp = Vacaciones::dias(max(0, $saldo['disponibles']));
-
-            return $this->error("Solicitaste {$cuenta['dias']} días y tienes {$disp} disponibles. Selecciona menos días.");
+        if ($primero < $cal['primer_dia'] || $ultimo > $cal['ultimo_dia']) {
+            return $this->error('Esas fechas ya no se pueden solicitar. Selecciona otras en el calendario.');
         }
-        $empalme = SolicitudVacaciones::where('empleado_id', $e->id)->whereIn('estado', SolicitudVacaciones::ACTIVAS)
-            ->where('fecha_inicio', '<=', $fin->format('Y-m-d'))->where('fecha_fin', '>=', $inicio->format('Y-m-d'))->first();
+        $inicio = CarbonImmutable::parse($primero);
+        $fin = CarbonImmutable::parse($ultimo);
+        // no más días de vacaciones de los que tiene (sin saldo cargado no se bloquea). Si no le alcanzan y aceptó,
+        // primero se usan sus días (enteros) y el resto va sin goce de sueldo.
+        // Permiso sin goce de sueldo (cliente, dic. 2026): lo elige aunque tenga vacaciones, para no gastarlas.
+        // Todos los días van sin goce y no toca su saldo.
+        if (($datos['tipo'] ?? null) === 'sin_goce') {
+            $conGoce = 0;
+        } else {
+            $sinGoce = (bool) ($datos['sin_goce'] ?? false);
+            $saldo = $this->vacaciones->saldoDe($e);
+            $alcanza = $saldo === null || $cuenta['dias'] <= $saldo['disponibles'];
+            if (! $alcanza && ! $sinGoce) {
+                $disp = Vacaciones::dias(max(0, $saldo['disponibles']));
+
+                return $this->error("Solicitaste {$cuenta['dias']} días y tienes {$disp} disponibles. Selecciona menos días o solicita los que faltan sin goce de sueldo.");
+            }
+            if ($sinGoce && $saldo === null) {
+                return $this->error('Tu saldo no está disponible por ahora. Solicita esas fechas como vacaciones.');
+            }
+            if ($sinGoce && $alcanza) {
+                return $this->error('Te alcanzan tus días de vacaciones para esas fechas. Solicítalas como vacaciones.');
+            }
+            $conGoce = $alcanza ? $cuenta['dias'] : (int) floor(round(max(0, $saldo['disponibles']), 2));
+        }
+        $partes = [
+            'dias_sin_goce' => $cuenta['dias'] - $conGoce,
+            'vacaciones_hasta' => $conGoce > 0 ? $cuenta['fechas'][$conGoce - 1] : null,
+            'sin_goce_desde' => $conGoce < $cuenta['dias'] ? $cuenta['fechas'][$conGoce] : null,
+        ];
+        // empalme: alguno de los días ya está en otra solicitud activa (los días sueltos pueden intercalarse con otra)
+        $empalme = SolicitudVacaciones::with('empleado')->where('empleado_id', $e->id)->whereIn('estado', SolicitudVacaciones::ACTIVAS)
+            ->where('fecha_inicio', '<=', $fin->format('Y-m-d'))->where('fecha_fin', '>=', $inicio->format('Y-m-d'))->get()
+            ->first(fn (SolicitudVacaciones $o) => array_intersect($o->diasPedidos(), $cuenta['fechas']) !== []);
         if ($empalme) {
             return $this->error("Ya tienes una solicitud en esas fechas (folio {$empalme->folio}).");
         }
 
         $jefe = $this->vacaciones->jefeDe($e);
-        $s = DB::transaction(function () use ($e, $inicio, $fin, $cuenta, $jefe) {
-            $s = SolicitudVacaciones::create([
+        $s = DB::transaction(function () use ($e, $partes, $inicio, $fin, $cuenta, $jefe) {
+            $s = SolicitudVacaciones::create($partes + [
                 'empleado_id' => $e->id,
-                'fecha_inicio' => $inicio, 'fecha_fin' => $fin, 'dias' => $cuenta['dias'], 'regreso' => $cuenta['regreso'],
+                'fecha_inicio' => $inicio, 'fecha_fin' => $fin, 'fechas' => $cuenta['fechas'], 'dias' => $cuenta['dias'], 'regreso' => $cuenta['regreso'],
                 'estado' => $jefe ? SolicitudVacaciones::CON_JEFE : SolicitudVacaciones::CON_RH,
                 'jefe_empleado_id' => $jefe?->id,
             ]);
@@ -107,9 +154,30 @@ class VacacionesController extends Controller
 
             return $s;
         });
-        Bitacora::registrar('accion', 'Solicitó vacaciones', "{$s->folio}: {$s->dias} días".($jefe ? ", pasa con su jefe {$jefe->numero_nomina}" : ', sin jefe registrado: pasa directo a RH'), $e->id);
+        Bitacora::registrar('accion', 'Solicitó '.mb_strtolower(SolicitudVacaciones::TIPOS[$s->tipo]), "{$s->folio}: {$s->dias} días".($s->dias_sin_goce ? " ({$s->dias_sin_goce} sin goce de sueldo)" : '').($jefe ? ", pasa con su jefe {$jefe->numero_nomina}" : ', sin jefe registrado: pasa directo a RH'), $e->id);
 
         return response()->json($s->paraEmpleado() + ['jefe' => $jefe?->nombre], 201);
+    }
+
+    /**
+     * El empleado cancela su propia solicitud mientras nadie la ha aprobado (con su jefe, o con RH si no tiene jefe).
+     * Ya aprobada o rechazada no se puede: lo ve con su supervisor o con RH. Los días quedan libres otra vez.
+     */
+    public function cancelar(Request $request, SolicitudVacaciones $solicitud): JsonResponse
+    {
+        $e = $this->yo($request);
+        if ($solicitud->empleado_id !== $e->id) {
+            return response()->json(['message' => 'Esta solicitud no es tuya.'], 403);
+        }
+        if (! in_array($solicitud->estado, [SolicitudVacaciones::CON_JEFE, SolicitudVacaciones::CON_RH], true)) {
+            return response()->json(['message' => $solicitud->estado === SolicitudVacaciones::APROBADA
+                ? 'Esta solicitud ya está aprobada y ya no se puede cancelar aquí. Habla con tu supervisor o con RH.'
+                : 'Esta solicitud ya no está en proceso.'], 409);
+        }
+        $solicitud->forceFill(['estado' => SolicitudVacaciones::CANCELADA])->save();
+        Bitacora::registrar('accion', 'Canceló su solicitud de '.mb_strtolower(SolicitudVacaciones::TIPOS[$solicitud->tipo]), $solicitud->folio, $e->id);
+
+        return response()->json(['ok' => true, 'estado' => $solicitud->estado]);
     }
 
     /** Solicitudes de la gente que tiene a cargo (solo jefes directos) */
@@ -127,6 +195,7 @@ class VacacionesController extends Controller
         $fila = fn (SolicitudVacaciones $s) => [
             'id' => $s->id,
             'folio' => $s->folio,
+            ...$s->partes(),
             'nombre' => $s->empleado->nombre,
             'numero' => $s->empleado->numero_nomina,
             'puesto' => $s->empleado->puesto,
@@ -137,8 +206,8 @@ class VacacionesController extends Controller
             'enviada' => $s->created_at->format('Y-m-d'),
             'estado' => $s->estado,
             'estado_nombre' => match ($s->estado) {
-                SolicitudVacaciones::CON_RH => 'Autorizaste. En RH',
-                SolicitudVacaciones::APROBADA => 'Aprobada por RH',
+                SolicitudVacaciones::CON_RH => 'En RH',
+                SolicitudVacaciones::APROBADA => $s->rh_resuelto_en ? 'Aprobada por RH' : 'Aprobaste',
                 SolicitudVacaciones::RECHAZADA_JEFE => 'Rechazaste',
                 SolicitudVacaciones::RECHAZADA_RH => 'Rechazada por RH',
                 default => SolicitudVacaciones::PARA_EMPLEADO[$s->estado] ?? $s->estado,
@@ -154,8 +223,9 @@ class VacacionesController extends Controller
         if ($error = $this->puedeResolver($e, $solicitud)) {
             return $error;
         }
-        $solicitud->forceFill(['estado' => SolicitudVacaciones::CON_RH, 'jefe_resuelto_en' => now()])->save();
-        Bitacora::registrar('accion', 'Autorizó vacaciones como jefe directo', "{$solicitud->folio}, empleado {$solicitud->empleado->numero_nomina}", $e->id);
+        // la aprobación del jefe es la final; RH la ve en su reporte
+        $solicitud->forceFill(['estado' => SolicitudVacaciones::APROBADA, 'jefe_resuelto_en' => now()])->save();
+        Bitacora::registrar('accion', 'Aprobó '.mb_strtolower(SolicitudVacaciones::TIPOS[$solicitud->tipo]).' como jefe directo', "{$solicitud->folio}, empleado {$solicitud->empleado->numero_nomina}", $e->id);
 
         return response()->json(['ok' => true, 'estado' => $solicitud->estado]);
     }
@@ -168,7 +238,7 @@ class VacacionesController extends Controller
             return $error;
         }
         $solicitud->forceFill(['estado' => SolicitudVacaciones::RECHAZADA_JEFE, 'jefe_resuelto_en' => now(), 'jefe_motivo' => $datos['motivo']])->save();
-        Bitacora::registrar('accion', 'Rechazó vacaciones como jefe directo', "{$solicitud->folio}, empleado {$solicitud->empleado->numero_nomina}. Motivo: {$datos['motivo']}", $e->id);
+        Bitacora::registrar('accion', 'Rechazó '.mb_strtolower(SolicitudVacaciones::TIPOS[$solicitud->tipo]).' como jefe directo', "{$solicitud->folio}, empleado {$solicitud->empleado->numero_nomina}. Motivo: {$datos['motivo']}", $e->id);
 
         return response()->json(['ok' => true, 'estado' => $solicitud->estado]);
     }

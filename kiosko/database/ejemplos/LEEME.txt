@@ -4,3 +4,8 @@ Datos ficticios para probar la importación desde Importar datos.
 3. Sube saldos-vacaciones-ejemplo.csv (después de la plantilla): se reconoce solo como saldos de vacaciones.
    Viene como lo guarda Excel en español: separado por ";", fechas tipo 10-mar-10 y saldos con coma decimal (62,63).
    118 empleados con saldo, 2 de la plantilla sin saldo y 1 número que no está en la plantilla (aviso).
+
+Prenómina (no se sube: el kiosco la lee de la carpeta KIOSKO_PRENOMINA_CARPETA, por omisión storage/app/prenomina):
+   prenomina-ejemplo.pdf (7 al 13 dic 2026) trae el mismo acomodo que el reporte de nómina, con los cuatro
+   usuarios de prueba (111111, 222222, 333333, 444444). Cópialo a esa carpeta y entra al kiosco como 111111 →
+   Prenómina. Lo arma tests/Support/PdfPrenominaFalso.php.

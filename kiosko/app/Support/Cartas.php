@@ -2,6 +2,9 @@
 
 namespace App\Support;
 
+use App\Models\Empleado;
+use Carbon\CarbonInterface;
+
 /**
  * Cartas del kiosco. El empleado elige el trámite ("Carta para la VISA") y cada trámite cae en una
  * de las tres constancias del cliente. La lista de botones del kiosco (CARTAS en kiosko.js) usa las mismas claves.
@@ -27,6 +30,74 @@ class Cartas
         'visa' => ['Carta para VISA', 'para su trámite de VISA', 'salario'],
         'salario' => ['Carta con salario', 'para los fines que le convengan', 'salario'],
     ];
+
+    /** Cómo se escribe el turno en la carta ("HORARIO DE TRABAJO: PRIMER TURNO"), por clave de App\Support\Turnos */
+    public const TURNO_EN_CARTA = ['1' => 'Primer turno', '2' => 'Segundo turno', '3' => 'Tercer turno', '4' => 'Cuarto turno', '5' => 'Quinto turno', '6' => 'Administrativo'];
+
+    private const DIAS = [1 => 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
+
+    private const MESES_CORTOS = ['ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN', 'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC'];
+
+    /**
+     * Los datos de la constancia del cliente ("Constancia Normal"), en grupos como van en la hoja.
+     * Un valor null sale como línea en blanco para que RH lo escriba a mano.
+     *
+     * @return list<list<array{0: string, 1: ?string}>>
+     */
+    public static function datos(Empleado $e): array
+    {
+        $turno = Turnos::de($e->turno);
+        $descanso = array_values(array_diff(array_keys(self::DIAS), $turno['dias']));
+        $mayus = fn (?string $v) => filled($v) ? mb_strtoupper(trim($v)) : null;
+
+        return [
+            [['Nombre', $mayus($e->nombre)]],
+            [
+                ['Posición', $mayus($e->puesto)],
+                ['Fecha de antigüedad', $e->fecha_ingreso ? $e->fecha_ingreso->format('d').'-'.self::MESES_CORTOS[$e->fecha_ingreso->month - 1].'-'.$e->fecha_ingreso->format('Y') : null],
+                ['No. IMSS', $e->nss ?: null],
+                ['RFC', $mayus($e->rfc)],
+            ],
+            [['Horario de trabajo', $turno['clave'] !== null ? $mayus(self::TURNO_EN_CARTA[$turno['clave']] ?? $turno['nombre']) : null]],
+            [['Descanso', $turno['clave'] !== null && $descanso ? $mayus(self::lista(array_map(fn ($d) => self::DIAS[$d], $descanso))) : null]],
+        ];
+    }
+
+    /**
+     * Los datos de la empresa que van arriba a la derecha de la carta (los traía la "Constancia Normal" en su franja
+     * naranja; el membrete nuevo no). Vacío si no se configuraron.
+     *
+     * @return list<string>
+     */
+    public static function remitente(): array
+    {
+        $c = config('kiosko.cartas');
+        $registros = array_filter([
+            filled($c['registro_imss'] ?? null) ? 'Reg. IMSS '.$c['registro_imss'] : null,
+            filled($c['infonavit'] ?? null) ? 'No. Exp. INFONAVIT '.$c['infonavit'] : null,
+        ]);
+        $lineas = array_values(array_filter([
+            $c['domicilio'] ?? null,
+            $registros ? implode(' · ', $registros) : null,
+            filled($c['rfc'] ?? null) ? 'RFC '.$c['rfc'] : null,
+        ], 'filled'));
+
+        return $lineas ? [mb_strtoupper((string) $c['empresa']), ...$lineas] : [];
+    }
+
+    /** "Chihuahua, Chih., 14 de Diciembre del 2026", como en la constancia del cliente */
+    public static function fecha(CarbonInterface $d): string
+    {
+        return config('kiosko.cartas.ciudad').', '.$d->day.' de '.mb_convert_case($d->locale('es')->translatedFormat('F'), MB_CASE_TITLE).' del '.$d->year;
+    }
+
+    /** ["sábado", "domingo"] → "sábado y domingo" */
+    private static function lista(array $cosas): string
+    {
+        $ultimo = array_pop($cosas);
+
+        return $cosas ? implode(', ', $cosas).' y '.$ultimo : (string) $ultimo;
+    }
 
     public static function existe(string $tramite): bool
     {

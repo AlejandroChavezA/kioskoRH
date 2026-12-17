@@ -16,16 +16,19 @@ class Panel
         'vacaciones' => 'Vacaciones',
         'reportes' => 'Reportes',
         'cartas' => 'Cartas por imprimir',
+        'datos' => 'Datos personales',
+        'gafetes' => 'Gafetes y accesos',
         'comunicados' => 'Comunicados',
         'votos' => 'Votaciones',
         'evaluaciones' => 'Evaluaciones de desempeño',
         'empleados' => 'Empleados',
         'integraciones' => 'Importar datos',
         'bitacora' => 'Bitácora',
+        'caseta' => 'Perfil caseta',
     ];
 
     /** Solo el super admin. */
-    public const SOLO_SUPER = ['usuarios', 'equipos', 'campos', 'parametros'];
+    public const SOLO_SUPER = ['usuarios', 'equipos', 'campos', 'parametros', 'caseta'];
 
     /** @return list<string> */
     public static function limpiarSecciones(?array $secciones): array

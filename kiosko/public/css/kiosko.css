@@ -175,6 +175,13 @@ body.con-fondo .error-txt { margin: -4px 0 4px; min-height: 1.2em; font-size: 15
 .login-texto .ayuda-gafete { background: rgba(255,255,255,.1); border-color: rgba(255,255,255,.28); color: #fff; align-self: flex-start; }
 .login-texto .ayuda-gafete svg { color: var(--naranja); }
 .logo-oficial { position: absolute; top: 40px; right: 44px; height: 40px; width: auto; }
+.logo-entrada { height: 56px; width: auto; display: block; justify-self: start; align-self: start; object-fit: contain; }
+/* número de empleado: el logo centrado. NSS: el texto a la izquierda y el logo a la derecha (cliente, dic. 2026) */
+#s-login[data-paso="numero"] .logo-entrada { align-self: center; }
+body.con-fondo #s-login[data-paso="nss"] .login-texto { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 18px; align-content: center; }
+#s-login[data-paso="nss"] .login-texto > * { grid-column: 1; }
+#s-login[data-paso="nss"] .logo-entrada { grid-column: 2; grid-row: 1 / span 3; align-self: center; height: 44px; }
+.logo-entrada[hidden], .marca[hidden] { display: none; }
 .marca small { display: block; font-size: 15px; font-weight: 400; opacity: .75; letter-spacing: .01em; }
 .login-quien { display: flex; align-items: center; gap: 18px; margin-top: 36px; }
 .login-quien[hidden] { display: none !important; }
@@ -244,6 +251,18 @@ body.con-fondo .campo-nss { height: clamp(44px, 5.6vh, 62px); }
 .saludo { font-size: 32px; font-weight: 300; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .saludo small { display: block; font-size: 17px; font-weight: 400; color: var(--tinta-suave); overflow: hidden; text-overflow: ellipsis; }
 .top-izq { display: flex; align-items: center; gap: 28px; min-width: 0; }
+.logo-app { height: 58px; width: auto; flex: none; display: block; }
+/* saludo del Inicio: "Buenos días" en negritas con un sol (luna en la noche) */
+.saludo b { font-weight: 700; }
+.saludo .saludo-ic { width: 34px; height: 34px; vertical-align: -6px; margin-right: 10px; color: var(--naranja); }
+/* en el Inicio el saludo se va a la orilla derecha, arriba del botón del usuario; el logo se queda a la izquierda */
+@media (min-width: 821px) {
+  body[data-ruta="inicio"] .top-izq { display: contents; }
+  body[data-ruta="inicio"] .top .logo-app { grid-column: 1; grid-row: 1; }
+  body[data-ruta="inicio"] .top .saludo { grid-column: 3; grid-row: 1; justify-self: end; text-align: right; }
+  body[data-ruta="inicio"] .top-reloj { grid-column: 2; grid-row: 1; }
+  body[data-ruta="inicio"] .top-der { grid-column: 3; grid-row: 1; }
+}
 .top-reloj { text-align: center; }
 .top-reloj .reloj { font-size: 46px; }
 .top-reloj .fecha { font-size: 16px; margin-top: 4px; white-space: nowrap; }
@@ -378,9 +397,10 @@ main { grid-area: main; position: relative; min-height: 0; }
 .canal-dato { font-size: clamp(12px, calc(var(--t) * .056), 19px); color: var(--tinta-suave); line-height: 1.25; }
 .canal-dato b { color: var(--naranja); }
 .insignia {
-  position: absolute; top: 12px; right: 12px; z-index: 1;
-  background: var(--espera); color: var(--tinta); font-weight: 700; font-size: 14px;
-  border-radius: 999px; padding: 3px 11px; box-shadow: 0 3px 0 rgba(0,0,0,.1);
+  /* crece con el botón: en botones chicos (pantallas de 13") se encoge y sube a la orilla para no tapar el ícono */
+  position: absolute; top: clamp(5px, calc(var(--t) * .035), 12px); right: clamp(6px, calc(var(--t) * .05), 12px); z-index: 1;
+  background: var(--espera); color: var(--tinta); font-weight: 700; font-size: clamp(11px, calc(var(--t) * .072), 14px); line-height: 1.2;
+  border-radius: 999px; padding: clamp(1px, calc(var(--t) * .012), 3px) clamp(7px, calc(var(--t) * .045), 11px); box-shadow: 0 3px 0 rgba(0,0,0,.1);
 }
 
 /* cinta de avisos: el texto corre por todo el centro del dock (el reloj va arriba, en el encabezado).
@@ -420,6 +440,22 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .cartel-caja img { max-height: min(78vh, 900px); max-width: 52vw; border-radius: 20px; display: block; }
 .cartel-caja h2 { font-size: 40px; font-weight: 700; line-height: 1.1; }
 .cartel-caja p { font-size: 22px; color: var(--tinta-suave); margin: 12px 0 28px; }
+
+/* aviso al entrar: documentos que no ha llevado a RH */
+.aviso-docs-caja {
+  width: min(640px, 100%); display: grid; justify-items: center; gap: 16px; text-align: center;
+  background: var(--concha); border-radius: 34px; padding: 34px 40px; border-top: 10px solid #B3261E; box-shadow: 0 24px 60px rgba(0,0,0,.3);
+}
+.aviso-docs-ic { width: 88px; height: 88px; border-radius: 50%; background: #FDECEA; color: #B3261E; display: grid; place-items: center; }
+.aviso-docs-ic svg { width: 48px; height: 48px; }
+.aviso-docs-caja h2 { font-size: 36px; font-weight: 700; line-height: 1.15; color: #8C1D18; }
+#aviso-docs-lista { width: 100%; display: grid; gap: 10px; }
+#aviso-docs-lista .renglon { display: grid; grid-template-columns: 1fr; justify-items: start; gap: 2px; text-align: left; padding: 14px 18px; border-radius: 18px; background: #FDECEA; border: 2px solid #E7A39C; }
+#aviso-docs-lista .renglon span { font-size: 17px; color: var(--tinta-suave); }
+#aviso-docs-lista .renglon b { font-size: 22px; }
+#aviso-docs-lista .renglon small { font-size: 17px; color: #8C1D18; }
+.aviso-docs-caja p { font-size: 20px; color: var(--tinta-suave); }
+.aviso-docs-caja .boton { min-width: 280px; }
 
 /* ---------- Vacaciones ---------- */
 #v-vacaciones { display: none; grid-template-columns: 1fr 380px; gap: 26px; }
@@ -481,6 +517,11 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .eleccion .chico { font-size: 16px; color: var(--tinta-suave); }
 .eleccion.error { background: #FDECEA; }
 .eleccion.error .grande { color: var(--alto); font-size: 19px; }
+/* no alcanzan los días: no es error, se ofrece el permiso sin goce de sueldo */
+.eleccion.falta { background: #FFF4DE; }
+.eleccion.falta .grande { color: #7A4F06; font-size: 19px; }
+.eleccion.falta .chico { color: #7A4F06; }
+.etq-sg { justify-self: start; font-size: 14px !important; font-weight: 700; color: #A8322E !important; background: #FDECEA; border-radius: 999px; padding: 2px 10px; margin-top: 2px; }
 .boton {
   min-height: 76px; border-radius: 26px; font-size: 22px; font-weight: 700; padding: 0 24px;
   background: var(--agua); color: #fff; border: 2px solid var(--agua-hondo); box-shadow: 0 5px 0 var(--agua-hondo);
@@ -520,7 +561,9 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .vac-lado .saldo-num b { font-size: 56px; }
 .vac-lado .saldo-nota { margin-top: 4px; }
 .vac-lado .empuje { margin-top: 0; }
-.tus-sol { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
+.tus-sol { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 18px;
+  /* se desvanece abajo: se nota que hay más y que se puede deslizar */
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 22px), transparent); mask-image: linear-gradient(#000 calc(100% - 22px), transparent); }
 .tus-sol > * { flex: none; }
 .tus-cab { display: flex; align-items: center; justify-content: space-between; gap: 10px; position: sticky; top: 0; background: var(--concha); z-index: 1; }
 .ver-todas { font: inherit; font-size: 18px; font-weight: 700; color: var(--agua); background: none; border: 0; padding: 10px 4px; min-height: 48px; cursor: pointer; }
@@ -541,8 +584,8 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .ts-pasos .actual i { border-color: #E8B04A; background: #FCEBCB; color: #7A4F06; box-shadow: 0 0 0 5px #FFF1D6; }
 .ts-nota { font-size: 16px; color: #7A4F06; font-weight: 700; text-align: center; }
 
-/* pantallas de poca altura (1366×768): el calendario y el panel se compactan para que quepan */
-@media (max-height: 820px) {
+/* pantallas de poca altura (1366×768, laptops de 13"): el calendario y el panel se compactan para que quepan */
+@media (max-height: 900px) {
   .cal { padding: 14px 22px; gap: 6px; }
   .cal .pasos { font-size: 15px; }
   .cal-cab h2 { font-size: 26px; }
@@ -579,8 +622,8 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .firma .casillas { margin: 0; }
 .firma .casilla { width: 58px; height: 60px; }
 .firma .teclado { gap: 10px; }
-/* pantallas de poca altura (1366×768): la confirmación se compacta para que se vea completa */
-@media (max-height: 820px) {
+/* pantallas de poca altura (1366×768, laptops de 13"): la confirmación se compacta para que se vea completa */
+@media (max-height: 900px) {
   .revisar { padding: 22px 32px; gap: 14px; }
   .revisar-cuerpo { gap: 28px; }
   .resumen { gap: 14px; }
@@ -606,6 +649,77 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .listo p { font-size: 22px; color: var(--tinta-suave); max-width: 32ch; }
 .listo .acciones { display: flex; gap: 16px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
 .listo .boton { width: auto; min-width: 280px; }
+
+/* solicitud creada (vacaciones o permiso sin goce): lo que sigue en grande, el folio chico en la esquina */
+.listo.creada { position: relative; gap: 14px; }
+.folio-esquina { position: absolute; top: 22px; right: 28px; font-size: 18px; color: var(--tinta-suave); }
+.folio-esquina b { color: var(--tinta); font-size: 20px; letter-spacing: .03em; }
+/* reloj ámbar: está pendiente. La palomita verde se leía como "ya está aprobada" */
+.creada-ic { width: 104px; height: 104px; border-radius: 50%; background: #FCEBCB; color: #95600A; display: grid; place-items: center; }
+.creada-ic svg { width: 56px; height: 56px; }
+.listo.creada h2 { font-size: 48px; line-height: 1.1; }
+.creada-aviso { background: #FFF8EC; border: 3px solid #E8B04A; border-radius: 28px; padding: 18px 36px; display: grid; gap: 6px; justify-items: center; max-width: 920px; }
+.ca-titulo { font-size: 34px; font-weight: 700; color: #7A4F06; line-height: 1.2; }
+.listo .creada-aviso p.creada-paso { font-size: 28px; line-height: 1.3; color: var(--tinta); max-width: 40ch; }
+.creada-paso b { font-weight: 700; color: var(--agua); }
+.listo .creada-aviso p.ca-nota { font-size: 20px; color: #7A4F06; max-width: 50ch; }
+.listo p.creada-dato { font-size: 20px; max-width: 44ch; }
+
+.creada-ic.gris { background: var(--nube); color: var(--tinta-suave); }
+/* cancelar una solicitud que todavía nadie aprueba: discreto, y siempre con confirmación */
+.enlace-cancelar { font: inherit; font-size: 18px; font-weight: 700; color: var(--alto); background: none; border: 0; min-height: 48px; padding: 8px 16px;
+  display: inline-flex; align-items: center; gap: 8px; justify-self: center; cursor: pointer; border-radius: 14px; }
+.enlace-cancelar svg { width: 22px; height: 22px; }
+.enlace-cancelar:active { background: #FDECEA; }
+.cancelar-caja { background: #FDECEA; border-radius: 24px; padding: 16px 24px; display: grid; gap: 6px; justify-items: center; text-align: center; }
+.cancelar-caja .grande { font-size: 22px; font-weight: 700; color: var(--alto); }
+.cancelar-caja .chico { font-size: 17px; color: var(--tinta-suave); }
+.cancelar-botones { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
+.cancelar-botones .boton { width: auto; min-width: 220px; min-height: 64px; }
+.boton.rojo { background: var(--alto); border-color: #8E2622; box-shadow: 0 5px 0 #8E2622; }
+.boton.rojo:not(:disabled):active { box-shadow: 0 1px 0 #8E2622; }
+.mv .enlace-cancelar { margin-top: 4px; }
+
+/* permiso sin goce de sueldo: qué implica, en grande, antes de firmarlo */
+.sin-goce { padding: 30px 40px; display: grid; grid-template-rows: auto 1fr auto; gap: 22px; min-height: 0; }
+.sg-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 40px; align-items: center; min-height: 0; }
+.sg-intro { display: grid; gap: 18px; }
+.sg-intro h2 { font-size: 40px; font-weight: 700; line-height: 1.15; }
+.sg-lead { font-size: 22px; line-height: 1.35; }
+.sg-partes { display: grid; gap: 10px; }
+.sg-regreso { font-size: 18px; color: var(--tinta-suave); }
+.sg-regreso b { color: #1E7D45; }   /* fecha de regreso en verde (cliente, dic. 2026) */
+.sg-implica { background: #FFF8EC; border: 2px solid #F3D59B; border-radius: 28px; padding: 22px 28px; display: grid; gap: 12px; }
+.sg-implica h3 { font-size: 24px; font-weight: 700; color: #7A4F06; }
+.sg-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.sg-lista li { display: flex; align-items: center; gap: 16px; font-size: 20px; line-height: 1.3; }
+.sg-lista svg { width: 44px; height: 44px; flex: none; padding: 9px; border-radius: 14px; background: #fff; color: #95600A; }
+.sg-acciones { display: flex; gap: 16px; justify-content: flex-end; flex-wrap: wrap; }
+.sg-acciones .boton { width: auto; min-width: 280px; }
+@media (max-height: 900px) {
+  .sin-goce { padding: 20px 32px; gap: 14px; }
+  .sg-intro { gap: 12px; }
+  .sg-intro h2 { font-size: 30px; }
+  .sg-lead { font-size: 19px; }
+  .sg-intro .eleccion { padding: 8px 16px; }
+  .sg-intro .eleccion .grande { font-size: 19px; }
+  .sg-partes { gap: 8px; }
+  .sg-implica { padding: 14px 22px; gap: 8px; }
+  .sg-implica h3 { font-size: 20px; }
+  .sg-lista { gap: 8px; }
+  .sg-lista li { font-size: 18px; }
+  .sg-lista svg { width: 38px; height: 38px; padding: 8px; }
+  .sg-acciones .boton { min-height: 64px; }
+  .listo.creada { padding: 24px; gap: 10px; }
+  .creada-ic { width: 76px; height: 76px; }
+  .creada-ic svg { width: 42px; height: 42px; }
+  .listo.creada h2 { font-size: 38px; }
+  .creada-aviso { padding: 12px 30px; gap: 4px; }
+  .ca-titulo { font-size: 28px; }
+  .listo .creada-aviso p.creada-paso { font-size: 24px; }
+  .listo .creada-aviso p.ca-nota { font-size: 18px; }
+  .listo p.creada-dato { font-size: 18px; }
+}
 
 /* ---------- Pantallas generales ---------- */
 #v-gen { overflow: auto; overscroll-behavior: contain; }
@@ -639,40 +753,135 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .enlace { color: var(--agua-hondo); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 
 /* documentos: un botón por documento, sin vista previa */
+/* Prenómina: la semana en una tabla de 7 días + total; tiene que caber completa en 13" */
+.prenomina { display: grid; gap: 14px; align-content: start; }
+.pre-cab { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.pre-cab .sub { margin: 0; }
+.pre-cab .chip { min-height: 52px; padding: 0 18px; font-size: 17px; }
+.pre-tabla { width: 100%; table-layout: fixed; border-collapse: separate; border-spacing: 0; font-size: 19px; }
+.pre-tabla thead th:nth-child(1) { width: 18%; }   /* fijas: que no brinquen al cambiar de semana */
+.pre-tabla thead th:nth-child(4) { width: 19%; }
+.pre-tabla th, .pre-tabla td { padding: 0 12px; height: 46px; text-align: left; border-bottom: 2px solid var(--nube); white-space: nowrap; }
+.pre-tabla thead th { height: 40px; font-size: 15px; font-weight: 700; color: var(--tinta-suave); border-bottom-color: var(--borde); }
+.pre-tabla td.num, .pre-tabla thead th:nth-child(n+5) { text-align: right; }
+.pre-tabla thead th:nth-child(2), .pre-tabla thead th:nth-child(3), .pre-tabla td.num:nth-child(2), .pre-tabla td.num:nth-child(3) { text-align: center; }
+.pre-tabla tbody th { font-weight: 700; text-transform: capitalize; }
+.pre-tabla tbody th span { font-weight: 400; color: var(--tinta-suave); }
+.pre-tabla tr.descanso th, .pre-tabla tr.descanso td { background: #FAFAF8; }
+.pre-tabla tfoot th, .pre-tabla tfoot td { font-weight: 700; font-size: 21px; border-bottom: 0; border-top: 3px solid var(--borde); }
+.pre-inc { display: inline-block; padding: 4px 12px; border-radius: 999px; background: var(--espera-claro, #FCEBCB); color: #7A4E05; font-size: 16px; font-weight: 700; }
+.pre-desc { color: var(--tinta-suave); font-size: 16px; }
+.pre-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; color: var(--tinta-suave); font-size: 16px; }
+.pre-vacio { display: grid; justify-items: center; gap: 10px; padding: 50px 20px; text-align: center; font-size: 20px; color: var(--tinta-suave); }
+.pre-vacio b { font-size: 26px; color: var(--tinta); }
+@media (max-height: 900px) {
+  .pre-tabla th, .pre-tabla td { height: 42px; }
+  .pre-tabla thead th { height: 34px; }
+  .prenomina { gap: 10px; padding-top: 16px; padding-bottom: 16px; }
+}
+@media (max-width: 820px) { .prenomina { overflow-x: auto; } }
+
+/* Vacaciones y permisos: dos grupos de cuadros grandes (4 + 3), como los temas de Te escuchamos */
+/* en pantallas anchas no se estira: los botones se quedan como en la laptop de 13" (cliente, dic. 2026) */
+/* Vacaciones y permisos: el panel se ajusta a sus cuadros (4 + 3) y queda centrado. Lo que no son cuadros
+   (bordes, márgenes y los dos títulos) suma 150px de alto; el resto de la vista se reparte entre las dos filas. */
+.permisos { width: fit-content; max-width: 100%; margin-inline: auto; padding: 22px; gap: 12px; }
+.permisos .sub { font-size: 24px; }
+.permisos .sub:not(:first-child) { margin-top: 6px; }
+/* en pantallas muy bajas (menos de ~760px) no baja de 150px: ahí la vista hace scroll en vez de cortar el texto */
+.permisos .cuadros { --t: max(150px, min(260px, calc((100vh - var(--vista-fuera) - 150px - var(--gap)) / 2), calc((100vw - 172px) / 4))); }
+#v-gen > .panel.permiso-pronto { min-height: 100%; }
+.permiso-pronto { display: grid; justify-items: center; align-content: center; gap: 18px; text-align: center; }
+.permiso-pronto .ic { width: 104px; height: 104px; border-radius: 30px; background: var(--agua-claro); color: var(--agua); display: grid; place-items: center; }
+.permiso-pronto .ic svg { width: 58px; height: 58px; }
+.permiso-pronto h2 { font-size: 40px; font-weight: 700; }
+.permiso-pronto p { font-size: 22px; color: var(--tinta-suave); max-width: 36ch; }
+.permiso-pronto .boton { width: auto; min-width: 260px; }
+
+/* llegar tarde / salir temprano: días y horas en botones grandes; tres toques */
+.ph-izq { display: grid; gap: 14px; align-content: start; }
+.ph-dias { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+.ph-horas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.ph-btn { min-height: 96px; display: grid; place-content: center; justify-items: center; gap: 4px; padding: 8px; border-radius: 22px; background: var(--nube); border: 3px solid var(--borde); color: var(--tinta); }
+.ph-btn b { font-size: 21px; font-weight: 700; }
+.ph-horas .ph-btn b { font-size: 32px; }
+.ph-btn span { font-size: 16px; color: var(--tinta-suave); }
+.ph-btn.on { background: var(--agua); border-color: var(--agua-hondo); color: #fff; }
+.ph-btn.on span { color: #DDEEF2; }
+.ph-btn:disabled { opacity: .5; cursor: default; }
+.ph-nota { font-size: 18px; color: var(--tinta-suave); margin-top: -6px; }
+.chips.ph-motivos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.chips.ph-motivos .chip { justify-content: center; padding: 0 10px; font-size: 17px; }
+
+/* Caseta: gafetes perdidos; pagados y listos con su botón */
+.caseta { display: grid; gap: 12px; align-content: start; overflow-y: auto; }
+.caseta .filas { gap: 10px; }
+.caseta-tit { font-size: 20px; font-weight: 700; color: var(--tinta); margin-top: 6px; }
+.caseta-tit:first-child { margin-top: 0; }
+.caseta-fila { cursor: default; min-height: 84px; }
+.caseta-fila:hover { border-color: var(--borde); }
+.caseta-der { display: grid; justify-items: end; gap: 4px; flex: none; text-align: right; }
+.caseta-der small { font-size: 15px; color: var(--tinta-suave); }
+.caseta-sol { padding: 14px 16px 14px 20px; gap: 12px; }
+.caseta-sol .eq-cab { gap: 18px; }
+.caseta-btn { flex: none; width: auto; min-width: 220px; min-height: 64px; }
+
+/* aviso al entrar: su gafete nuevo ya está en caseta */
+.aviso-listo { border-top-color: var(--ok); }
+.aviso-listo .aviso-docs-ic { background: #DDF4E6; color: #1E7D45; }
+.aviso-listo h2 { color: var(--tinta); }
+.aviso-listo .aviso-listo-txt { font-size: 24px; font-weight: 700; color: #1E7D45; }
+.aviso-listo small { font-size: 16px; color: var(--tinta-suave); }
+.dato-sol.gafete-listo .fila { border-color: #8FD3A8; background: #E9F7EE; }
+
 .documentos { max-width: 1100px; margin: 0 auto; display: grid; gap: 18px; justify-items: start; }
-.documentos > .filas, .documentos > .opciones { width: 100%; }
+.documentos > .filas { width: 100%; }
 .fila.doc { min-height: 96px; background: var(--concha); border-color: var(--borde); }
 .fila.doc:hover { border-color: var(--naranja); }
 .fila .imprimir { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; font-size: 18px; font-weight: 700; color: #fff; background: var(--agua); border-radius: 18px; padding: 12px 20px; box-shadow: 0 4px 0 var(--agua-hondo); }
 .fila .imprimir svg { width: 26px; height: 26px; }
-.opcion .tiempo { font-size: 15px; font-weight: 700; color: var(--ok); }
-.opcion .tiempo.rh { color: #95600A; }
+.canal .tiempo { font-weight: 700; color: var(--ok); }
 .listo .grande-ic { margin-bottom: 4px; }
 
-/* opciones grandes: temas de reporte y accesos */
-.opciones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+/* ---------- Botones grandes con ícono fuera de Inicio ----------
+   Regla de diseño (dic. 2026): son cuadrados como los de Inicio, nunca rectángulos. Usan el mismo .canal
+   (ícono, esquinas, brillo y halo en la misma proporción); cada pantalla calcula --t, el lado del cuadro,
+   para que quepan a lo ancho y a lo alto. --vista-fuera es lo que el encabezado y el dock le quitan a la vista. */
+:root { --vista-fuera: 292px; }
+.cuadros { --gap: 14px; display: grid; grid-template-columns: repeat(var(--cols, 4), var(--t)); grid-auto-rows: var(--t); gap: var(--gap); }
+.cuadros .canal-nombre { font-size: clamp(15px, calc(var(--t) * .105), 26px); }
+.cuadros .canal-dato { font-size: clamp(12px, calc(var(--t) * .075), 19px); }
+.cuadros .canal:disabled { opacity: .55; cursor: default; }
+.cuadros .canal:disabled:hover { transform: none; border-color: var(--borde); box-shadow: 0 8px 18px rgba(0,41,63,.07), inset 0 2px 0 #fff; }
+/* Te escuchamos: 7 temas (4 + 3) en el panel izquierdo; lo que no son cuadros suma unos 160px de alto */
+.cuadros-caja { container-type: inline-size; }
+.cuadros.temas { --t: min(calc((100cqw - 3 * var(--gap)) / 4), calc((100vh - var(--vista-fuera) - 160px - var(--gap)) / 2)); }
+/* votar: las dos categorías; el título y la nota toman el ancho de los cuadros */
+.votar-cats { width: min-content; max-width: 100%; }
+.votar-cats .cuadros { --cols: 2; --gap: 18px; --t: min(320px, calc(100vh - var(--vista-fuera) - 110px), calc((100vw - 98px) / 2)); }
 /* cartas: panel que llena la vista, con los 10 trámites en cuadros iguales (5 × 2) como los de Inicio.
    El ícono va siempre a la misma altura y el texto empieza justo debajo, aunque el nombre ocupe dos renglones. */
-.cartas { height: 100%; padding: 26px 30px; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; gap: 18px; }
+.cartas { --cartas-fuera: 226px; width: fit-content; max-width: 100%; margin-inline: auto; padding: 26px 30px; display: grid; gap: 18px; }
 .cartas-cab h2 { font-size: 30px; font-weight: 700; line-height: 1.15; }
 .cartas-cab p { font-size: 18px; color: var(--tinta-suave); margin-top: 4px; }
-.tramites { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: repeat(2, minmax(0, 1fr)); gap: 18px; min-height: 0; container-type: size; }
+/* el lado del cuadro: lo que deja la vista quitando título, pie, márgenes y bordes del panel (--cartas-fuera), entre 2 filas */
+.tramites { --gap: 18px; --t: min(260px, calc((100vh - var(--vista-fuera) - var(--cartas-fuera) - var(--gap)) / 2), calc((100vw - 216px) / 5));
+  display: grid; grid-template-columns: repeat(5, var(--t)); grid-auto-rows: var(--t); gap: var(--gap); }
 .tramite {
-  --t: min(19cqw, 48cqh);
-  position: relative; overflow: hidden; min-height: 0; text-align: center;
-  display: grid; grid-template-rows: 52% 48%; justify-items: center; padding: 0 12px;
-  border-radius: 28px; background: linear-gradient(180deg, #FFFFFF 0%, #F7F8F5 100%);
+  position: relative; overflow: hidden; text-align: center;
+  display: grid; grid-template-rows: 52% 48%; justify-items: center; padding: 0 10px;
+  border-radius: calc(var(--t) * .14); background: linear-gradient(180deg, #FFFFFF 0%, #F7F8F5 100%);
   border: 3px solid var(--borde); box-shadow: 0 8px 18px rgba(0,41,63,.07), inset 0 2px 0 #fff;
   transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
 }
 .tramite::after { content: ""; position: absolute; left: 6%; right: 6%; top: 4%; height: 30%; border-radius: 24px 24px 50% 50% / 24px 24px 18px 18px; background: linear-gradient(rgba(255,255,255,.7), rgba(255,255,255,0)); pointer-events: none; }
 .tramite:hover, .tramite:focus-visible { border-color: var(--naranja); outline: none; transform: translateY(-3px); box-shadow: 0 0 0 6px var(--naranja-claro), 0 14px 26px rgba(245,130,31,.2); }
 .tramite:active { transform: scale(.97); }
-.tramite .canal-ic { --ic: clamp(56px, calc(var(--t) * .36), 92px); align-self: end; margin-bottom: 12px; width: var(--ic); }
+.tramite .canal-ic { --ic: clamp(44px, calc(var(--t) * .36), 92px); align-self: end; margin-bottom: 12px; width: var(--ic); }
 .tramite .canal-ic svg { width: calc(var(--ic) * .56); height: calc(var(--ic) * .56); }
 .tramite-txt { align-self: start; display: grid; gap: 2px; }
-.tramite-txt small { font-size: clamp(15px, calc(var(--t) * .06), 18px); color: var(--tinta-suave); line-height: 1.2; }
-.tramite-txt b { font-size: clamp(19px, calc(var(--t) * .085), 26px); line-height: 1.15; }
+.tramite-txt small { font-size: clamp(13px, calc(var(--t) * .085), 18px); color: var(--tinta-suave); line-height: 1.2; }
+.tramite-txt b { font-size: clamp(15px, calc(var(--t) * .11), 26px); line-height: 1.15; }
 .tramite .insignia { top: 10px; right: 10px; }
 /* pie: en qué van tus cartas recientes y, a la derecha, reportar un dato */
 .cartas-pie { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
@@ -680,19 +889,15 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .mi-carta { display: grid; padding: 6px 14px; border-radius: 16px; background: #FFF4DE; color: #7A4F06; font-size: 16px; line-height: 1.25; }
 .mi-carta b { font-size: 16px; color: var(--tinta); }
 .mi-carta.lista { background: #DDF4E6; color: #1E7D45; }
-@media (max-height: 820px) {
-  .cartas { padding: 18px 22px; gap: 12px; }
+@media (max-height: 900px) {
+  .cartas { --cartas-fuera: 180px; padding: 18px 22px; gap: 12px; }
   .cartas-cab h2 { font-size: 26px; }
   .cartas-cab p { font-size: 16px; }
-  .tramites { gap: 12px; }
-  .tramite { border-radius: 22px; }
+  .tramites { --gap: 12px; }
   .tramite .canal-ic { margin-bottom: 8px; }
   .cartas-pie .boton.chico { min-height: 52px; }
 }
 .doc-pregunta { font-size: 28px; font-weight: 700; }
-/* votar: las dos categorías, y el botón ya usado se ve apagado */
-.opciones.dos-opc { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.opcion:disabled { opacity: .55; cursor: default; transform: none; }
 /* votar: a la izquierda escribe el nombre con el teclado en pantalla; a la derecha, quién coincide */
 .votar-buscar { height: 100%; display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr); gap: 22px; }
 .votar-izq, .votar-der { padding: 22px 26px; display: grid; gap: 14px; min-height: 0; }
@@ -719,7 +924,7 @@ body .fila-teclas .tecla-borrar, body .fila-teclas .tecla-limpiar { flex: 1.8 1 
 .voto-persona-txt b { font-size: 20px; line-height: 1.2; }
 .voto-nota { font-size: 18px; line-height: 1.4; color: var(--tinta-suave); display: grid; gap: 6px; }
 .voto-nota b { color: var(--tinta); }
-@media (max-height: 820px) {
+@media (max-height: 900px) {
   .votar-buscar { gap: 16px; }
   .votar-izq, .votar-der { padding: 16px 20px; gap: 10px; }
   .votar-izq .doc-pregunta { font-size: 22px; }
@@ -728,23 +933,43 @@ body .fila-teclas .tecla-borrar, body .fila-teclas .tecla-limpiar { flex: 1.8 1 
   body .fila-teclas .tecla { font-size: 22px; }
   .voto-persona { min-height: 66px; }
 }
-.opcion {
-  position: relative; display: grid; justify-items: center; align-content: center; gap: 10px; text-align: center;
-  min-height: 168px; padding: 22px 14px; border-radius: 28px; background: linear-gradient(#fff, #F7F8F5);
-  border: 3px solid var(--borde); box-shadow: 0 8px 18px rgba(0,41,63,.07), inset 0 2px 0 #fff;
-  transition: transform .14s, border-color .14s, box-shadow .14s;
-}
-.opcion:hover, .opcion:focus-visible { border-color: var(--naranja); outline: none; box-shadow: 0 0 0 6px var(--naranja-claro); }
-.opcion:active { transform: scale(.97); }
-.opcion .ic { width: 72px; height: 72px; border-radius: 24px; background: var(--agua-claro); box-shadow: none; }
-.opcion .ic svg { width: 42px; height: 42px; }
-.opcion b { font-size: 21px; line-height: 1.2; }
-.opcion > span:not(.ic) { font-size: 16px; color: var(--tinta-suave); }
-.accesos { height: 100%; grid-auto-rows: minmax(200px, 1fr); }
-.accesos .opcion b { font-size: 26px; }
-.accesos .opcion .ic { width: 96px; height: 96px; border-radius: 30px; }
-.accesos .opcion .ic svg { width: 54px; height: 54px; }
 .chips { display: flex; flex-wrap: wrap; gap: 10px; }
+/* rutas del camión: 3 por renglón, todas del mismo ancho */
+.chips.rutas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.chips.rutas .chip { justify-content: center; }
+/* Datos personales: teléfono con teclado numérico, hijos con − y + */
+.dato-tel { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+.tel-izq { display: grid; gap: 14px; }
+.tel-num { min-height: 60px; display: flex; align-items: center; padding: 0 18px; border-radius: 16px; border: 2px solid var(--borde); background: var(--nube); font-size: 28px; font-weight: 700; letter-spacing: .04em; }
+.tel-num.vacio { color: var(--tinta-suave); font-size: 20px; font-weight: 400; letter-spacing: 0; }
+.dato-tel .teclado { width: 300px; }
+.dato-hijos { display: flex; align-items: center; gap: 22px; }
+.dato-hijos .boton { width: 72px; min-height: 64px; padding: 0; }
+.dato-hijos b { font-size: 44px; min-width: 60px; text-align: center; }
+.dato-sol .fila { cursor: default; }
+.listo.dato-listo { padding: 16px 24px; gap: 10px; }
+.listo.dato-listo h2 { font-size: 36px; }
+.listo.dato-listo .folio b { font-size: 44px; }
+.listo.dato-listo .creada-ic { width: 72px; height: 72px; }
+.listo.dato-listo .eleccion { text-align: left; width: 100%; }
+.dato-sol.vencida .fila { border-color: #E7A39C; background: #FDECEA; }
+
+/* Te escuchamos, confirmar: con "¿Cuándo ocurrió?" y comentario tiene que caber sin scroll en pantallas bajas (13") */
+@media (max-height: 900px) {
+  .rep-confirmar { padding: 18px 24px; gap: 10px; }
+  .rep-confirmar h2.sub, .rep-confirmar h3 { margin: 0; }
+  .rep-confirmar .acciones-fila .boton { min-height: 64px; }
+  .rep-confirmar .renglones { padding: 2px 20px; }
+  .rep-confirmar .renglon { padding: 10px 0; font-size: 18px; }
+  .rep-confirmar .chip { min-height: 54px; }
+  .rep-confirmar .ev-coment { min-height: 52px; }
+  /* motivos (Transporte tiene 4) y "Reporte enviado": que se vea el botón de abajo */
+  .rep-izq .fila { min-height: 70px; padding: 10px 18px; }
+  .rep-izq .listo { padding: 8px 0; gap: 10px; }
+  .rep-izq .listo .palomita { width: 110px; height: 110px; }
+  .rep-izq .listo h2 { font-size: 40px; }
+  .rep-izq .listo .folio b { font-size: 46px; }
+}
 .chip { min-height: 64px; padding: 0 24px; border-radius: 999px; font-size: 19px; font-weight: 700; background: var(--nube); border: 3px solid var(--borde); }
 .chip.on { background: var(--agua); color: #fff; border-color: var(--agua-hondo); }
 .acciones-fila { display: grid; grid-template-columns: auto 1fr; gap: 12px; }
@@ -861,7 +1086,7 @@ body .fila-teclas .tecla-borrar, body .fila-teclas .tecla-limpiar { flex: 1.8 1 
 body .teclado-texto .tecla { height: clamp(48px, 6vh, 64px); max-width: none; font-size: 24px; }
 .teclado-texto.mayus .tecla-letra { text-transform: uppercase; }
 body.con-teclado-texto .eval { padding-bottom: 420px; }
-@media (max-height: 820px) {
+@media (max-height: 900px) {
   .ev-item { padding: 14px 16px; gap: 10px; }
   .calif { min-height: 58px; }
   .ev-puntos { font-size: 15px; }
@@ -919,7 +1144,8 @@ body.con-teclado-texto .eval { padding-bottom: 420px; }
   .cartel-caja p { margin: 8px 0 16px; }
   #v-vacaciones.on { grid-template-columns: 1fr; }
   .revisar { padding: 22px; }
-  .revisar-cuerpo { grid-template-columns: 1fr; }
+  .revisar-cuerpo, .sg-cuerpo { grid-template-columns: 1fr; }
+  .folio-esquina { position: static; }
   .resumen h2 { font-size: 28px; }
   .dia { font-size: 20px; border-radius: 14px; }
   .dia small { font-size: 10px; }
@@ -936,12 +1162,15 @@ body.con-teclado-texto .eval { padding-bottom: 420px; }
   .fecha { font-size: 14px; }
   #v-gen { overflow: visible; }
   .dos, .dos.ancho-der, .dos.perfil-dos { grid-template-columns: 1fr; }
-  .opciones { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .accesos { height: auto; grid-auto-rows: auto; }
+  .cuadros, .cuadros.temas, .permisos .cuadros, .votar-cats .cuadros { --t: 160px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; }
+  .cuadros .canal { aspect-ratio: 1; }
+  .permisos, .votar-cats { width: auto; }
+  .votar-cats .canal-dato:not(.tiempo) { display: none; }
   .panel-pad { padding: 18px; }
-  .cartas { height: auto; padding: 18px; }
-  .tramites { container-type: normal; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: none; grid-auto-rows: 168px; gap: 12px; }
-  .tramite { --t: 160px; }
+  .cartas { padding: 18px; }
+  .cartas { width: auto; }
+  .tramites { --t: 160px; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: auto; gap: 12px; }
+  .tramite { aspect-ratio: 1; }
   .cartas-pie { flex-direction: column; align-items: stretch; }
   .eval-barra { flex-wrap: wrap; }
   .eval-pasos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -998,3 +1227,5 @@ body.con-teclado-texto .eval { padding-bottom: 420px; }
 .mv-pasos span { display: grid; gap: 2px; font-size: 16px; color: var(--tinta-suave); line-height: 1.3; }
 .mv-pasos b { font-size: 18px; color: var(--tinta); }
 .mv-pasos li.espera b { color: var(--tinta-suave); }
+/* ya se pasó el plazo: la fecha resalta */
+#aviso-docs-lista .renglon.vencido small { font-weight: 700; }

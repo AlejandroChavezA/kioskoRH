@@ -1,16 +1,24 @@
 <?php
 
 use App\Http\Controllers\Admin\CartaController;
+use App\Http\Controllers\Admin\CasetaController;
+use App\Http\Controllers\Admin\DatoController;
 use App\Http\Controllers\Admin\EmpleadoController;
 use App\Http\Controllers\Admin\EquipoController;
 use App\Http\Controllers\Admin\EvaluacionController;
+use App\Http\Controllers\Admin\GafeteController;
 use App\Http\Controllers\Admin\ImportacionController;
 use App\Http\Controllers\Admin\SesionPanelController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\VacacionController;
 use App\Http\Controllers\Admin\VotoController;
 use App\Http\Controllers\Kiosko\CartasController;
+use App\Http\Controllers\Kiosko\CasetaController as KioskoCaseta;
+use App\Http\Controllers\Kiosko\DatosController;
 use App\Http\Controllers\Kiosko\EvaluacionesController;
+use App\Http\Controllers\Kiosko\GafetesController;
+use App\Http\Controllers\Kiosko\PermisosController;
+use App\Http\Controllers\Kiosko\PrenominaController;
 use App\Http\Controllers\Kiosko\SesionController;
 use App\Http\Controllers\Kiosko\VacacionesController;
 use App\Http\Controllers\Kiosko\VotosController;
@@ -34,8 +42,21 @@ Route::prefix('kiosko/api')->name('kiosko.api.')->group(function () {
 
         Route::get('vacaciones', [VacacionesController::class, 'index'])->name('vacaciones');
         Route::post('vacaciones', [VacacionesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('vacaciones.solicitar');
+        Route::post('vacaciones/{solicitud}/cancelar', [VacacionesController::class, 'cancelar'])->name('vacaciones.cancelar');
         Route::get('cartas', [CartasController::class, 'index'])->name('cartas');
         Route::post('cartas', [CartasController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('cartas.pedir');
+        // prenómina semanal: se lee del PDF que deja nómina en la carpeta; solo sus días
+        Route::get('prenomina', [PrenominaController::class, 'index'])->name('prenomina');
+        // cambios de datos personales (domicilio, teléfono, hijos): los valida RH
+        Route::get('datos', [DatosController::class, 'index'])->name('datos');
+        Route::post('datos', [DatosController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('datos.pedir');
+        // gafete o tarjeta de acceso perdidos: RH hace la solicitud de pago y caseta lo ve
+        Route::get('gafetes', [GafetesController::class, 'index'])->name('gafetes');
+        // perfil caseta: solo consulta (el controlador revisa que la persona sea de caseta)
+        Route::get('caseta', [KioskoCaseta::class, 'index'])->name('caseta');
+        Route::post('caseta/gafetes/{reporte}/listo', [KioskoCaseta::class, 'listo'])->middleware('throttle:kiosko-solicitar')->name('caseta.listo');
+        Route::post('caseta/gafetes/{reporte}/entregado', [KioskoCaseta::class, 'entregado'])->middleware('throttle:kiosko-solicitar')->name('caseta.entregado');
+        Route::post('gafetes', [GafetesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('gafetes.reportar');
         Route::get('votos', [VotosController::class, 'index'])->name('votos');
         Route::get('votos/buscar', [VotosController::class, 'buscar'])->middleware('throttle:kiosko-buscar')->name('votos.buscar');
         Route::post('votos', [VotosController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('votos.votar');
@@ -46,7 +67,14 @@ Route::prefix('kiosko/api')->name('kiosko.api.')->group(function () {
         Route::post('evaluaciones/equipo/{empleado}/enviar', [EvaluacionesController::class, 'enviar'])->middleware('throttle:kiosko-solicitar')->name('evaluaciones.enviar');
         Route::get('evaluaciones/mia', [EvaluacionesController::class, 'mia'])->name('evaluaciones.mia');
         Route::post('evaluaciones/mia/confirmar', [EvaluacionesController::class, 'confirmar'])->middleware('throttle:kiosko-solicitar')->name('evaluaciones.confirmar');
+        // permisos por horas: llegar tarde o salir temprano; los aprueba el jefe directo
+        Route::get('permisos', [PermisosController::class, 'index'])->name('permisos');
+        Route::post('permisos', [PermisosController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('permisos.crear');
+
         // jefe directo: solicitudes de su equipo
+        Route::get('equipo/permisos', [PermisosController::class, 'equipo'])->name('equipo.permisos');
+        Route::post('equipo/permisos/{permiso}/autorizar', [PermisosController::class, 'autorizar'])->name('equipo.permisos.autorizar');
+        Route::post('equipo/permisos/{permiso}/rechazar', [PermisosController::class, 'rechazar'])->name('equipo.permisos.rechazar');
         Route::get('equipo/vacaciones', [VacacionesController::class, 'equipo'])->name('equipo.vacaciones');
         Route::post('equipo/vacaciones/{solicitud}/autorizar', [VacacionesController::class, 'autorizar'])->name('equipo.vacaciones.autorizar');
         Route::post('equipo/vacaciones/{solicitud}/rechazar', [VacacionesController::class, 'rechazar'])->name('equipo.vacaciones.rechazar');
@@ -90,11 +118,29 @@ Route::middleware(['auth', 'activo'])->group(function () {
             Route::post('cartas/impresas', [CartaController::class, 'impresas'])->name('cartas.impresas');
         });
 
+        Route::middleware('permiso:datos')->group(function () {
+            Route::get('datos', [DatoController::class, 'index'])->name('datos');
+            Route::post('datos/{solicitud}/validar', [DatoController::class, 'validar'])->name('datos.validar');
+            Route::post('datos/{solicitud}/rechazar', [DatoController::class, 'rechazar'])->name('datos.rechazar');
+        });
+
+        Route::middleware('permiso:gafetes')->group(function () {
+            Route::get('gafetes', [GafeteController::class, 'index'])->name('gafetes');
+            Route::post('gafetes/{reporte}/pago-solicitado', [GafeteController::class, 'pagoSolicitado'])->name('gafetes.pago');
+            Route::post('gafetes/{reporte}/pagado', [GafeteController::class, 'pagado'])->name('gafetes.pagado');
+        });
+
         Route::get('votos', [VotoController::class, 'index'])->middleware('permiso:votos')->name('votos');
 
         Route::middleware('permiso:evaluaciones')->group(function () {
             Route::get('evaluaciones', [EvaluacionController::class, 'index'])->name('evaluaciones');
             Route::post('evaluaciones/impresas', [EvaluacionController::class, 'impresas'])->name('evaluaciones.impresas');
+        });
+
+        Route::middleware('permiso:caseta')->group(function () {
+            Route::get('caseta', [CasetaController::class, 'index'])->name('caseta');
+            Route::post('caseta', [CasetaController::class, 'store'])->name('caseta.agregar');
+            Route::delete('caseta/{caseta}', [CasetaController::class, 'destroy'])->name('caseta.quitar');
         });
 
         Route::middleware('permiso:usuarios')->group(function () {

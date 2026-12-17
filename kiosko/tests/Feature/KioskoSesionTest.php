@@ -130,10 +130,11 @@ class KioskoSesionTest extends TestCase
     {
         $this->seed(UsuarioPruebaSeeder::class);
 
-        foreach (['111111' => 0, '222222' => 0, '333333' => 1, '444444' => 1] as $numero => $aCargo) {
+        // 444444 tiene a 222222 y a 555555 (el de caseta); solo 555555 tiene el perfil caseta
+        foreach (['111111' => 0, '222222' => 0, '333333' => 1, '444444' => 2, '555555' => 0] as $numero => $aCargo) {
             $numero = (string) $numero;
             $this->postJson('/kiosko/api/entrar', ['numero' => $numero, 'nss' => str_repeat($numero[0], 11)])->assertOk();
-            $this->getJson('/kiosko/api/yo')->assertOk()->assertJson(['a_cargo' => $aCargo])->assertJsonMissingPath('tipo');
+            $this->getJson('/kiosko/api/yo')->assertOk()->assertJson(['a_cargo' => $aCargo, 'caseta' => $numero === '555555'])->assertJsonMissingPath('tipo');
             $this->postJson('/kiosko/api/salir')->assertOk();
         }
     }

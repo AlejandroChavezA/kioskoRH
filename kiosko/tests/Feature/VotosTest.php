@@ -23,7 +23,7 @@ class VotosTest extends TestCase
         Carbon::setTestNow('2026-12-08 10:00');
         $this->seed(UsuarioPruebaSeeder::class);
         // otra compañera con acento en el nombre; y alguien de otra planta, que también se puede votar
-        Empleado::create(['planta' => 'PRUEBA', 'numero_nomina' => '555555', 'nombre' => 'María Núñez Peña', 'puesto' => 'Inspector de calidad', 'seccion' => 'Calidad', 'clave_supervisor' => '333333', 'huella' => 'x1']);
+        Empleado::create(['planta' => 'PRUEBA', 'numero_nomina' => '505050', 'nombre' => 'María Núñez Peña', 'puesto' => 'Inspector de calidad', 'seccion' => 'Calidad', 'clave_supervisor' => '333333', 'huella' => 'x1']);
         Empleado::create(['planta' => 'OTRA', 'numero_nomina' => '666666', 'nombre' => 'María Otra Planta', 'puesto' => 'Operador', 'huella' => 'x2']);
     }
 
@@ -47,7 +47,7 @@ class VotosTest extends TestCase
         $this->assertSame(['María Núñez Peña', 'María Otra Planta'], $nombres('companero', 'MARIA'));
         $this->assertSame([], $nombres('companero', 'm'));                    // con una letra todavía no busca
         // compañeros: sin uno mismo y sin quien tiene gente a cargo
-        $this->assertSame(['Empleado Prueba Dos'], $nombres('companero', 'prueba'));
+        $this->assertSame(['Caseta Prueba', 'Empleado Prueba Dos'], $nombres('companero', 'prueba'));
         // supervisores: solo quien tiene gente a cargo
         $this->assertSame(['Jefe Prueba', 'Jefe Prueba Dos'], $nombres('supervisor', 'prueba'));
         $this->assertSame([], $nombres('supervisor', 'maría'));
@@ -63,14 +63,14 @@ class VotosTest extends TestCase
         $this->entrar('111111');
         $this->getJson('/kiosko/api/votos')->assertOk()->assertJson(['periodo' => '2026-12', 'votos' => ['companero' => null, 'supervisor' => null]]);
 
-        $this->postJson('/kiosko/api/votos', ['categoria' => 'companero', 'nominado_id' => $this->id('555555')])
+        $this->postJson('/kiosko/api/votos', ['categoria' => 'companero', 'nominado_id' => $this->id('505050')])
             ->assertCreated()->assertJson(['folio' => 'VOT-00001', 'nombre' => 'María Núñez Peña']);
         $this->postJson('/kiosko/api/votos', ['categoria' => 'companero', 'nominado_id' => $this->id('222222')])
             ->assertStatus(422)->assertJsonPath('message', fn ($m) => str_contains($m, 'María Núñez Peña'));
 
         // reglas: no por uno mismo y cada quien en su categoría
         $this->postJson('/kiosko/api/votos', ['categoria' => 'supervisor', 'nominado_id' => $this->id('111111')])->assertStatus(422);
-        $this->postJson('/kiosko/api/votos', ['categoria' => 'supervisor', 'nominado_id' => $this->id('555555')])->assertStatus(422);
+        $this->postJson('/kiosko/api/votos', ['categoria' => 'supervisor', 'nominado_id' => $this->id('505050')])->assertStatus(422);
         $this->postJson('/kiosko/api/votos', ['categoria' => 'supervisor', 'nominado_id' => $this->id('333333')])->assertCreated();
 
         $this->getJson('/kiosko/api/votos')->assertJson(['votos' => ['companero' => ['nombre' => 'María Núñez Peña'], 'supervisor' => ['nombre' => 'Jefe Prueba']]]);

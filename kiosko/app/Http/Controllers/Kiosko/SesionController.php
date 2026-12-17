@@ -7,6 +7,9 @@ use App\Models\AccesoKiosco;
 use App\Models\Bitacora;
 use App\Models\Empleado;
 use App\Models\EvaluacionDesempeno;
+use App\Models\PermisoHoras;
+use App\Models\PersonalCaseta;
+use App\Models\ReporteGafete;
 use App\Models\SolicitudVacaciones;
 use App\Services\Equipos;
 use App\Services\Evaluaciones;
@@ -126,10 +129,19 @@ class SesionController extends Controller
             'nss' => $e->nssEnmascarado(),
             // quien tiene gente a cargo ve "Solicitudes de mi equipo"
             'a_cargo' => app(Equipos::class)->aCargoDe($e),
-            'por_autorizar' => SolicitudVacaciones::where('jefe_empleado_id', $e->id)->where('estado', SolicitudVacaciones::CON_JEFE)->count(),
+            'por_autorizar' => SolicitudVacaciones::where('jefe_empleado_id', $e->id)->where('estado', SolicitudVacaciones::CON_JEFE)->count()
+                + PermisoHoras::where('jefe_empleado_id', $e->id)->where('estado', PermisoHoras::CON_JEFE)->count(),
             // evaluación de desempeño: la propia y, para jefes, cuántas le faltan
             'evaluacion' => $this->miEvaluacion($e),
             'por_evaluar' => $this->porEvaluar($e),
+            // cambios de datos personales cuyo documento no ha llevado a RH: aviso al entrar y tarjeta en el Inicio
+            'documentos_pendientes' => DatosController::documentosPorEntregar($e),
+            // perfil caseta: ve, solo para consultar, los gafetes perdidos
+            'caseta' => $caseta = PersonalCaseta::es($e),
+            // caseta: cuántos ya se pagaron y falta avisar que están listos (insignia del cuadro)
+            'caseta_por_avisar' => $caseta ? ReporteGafete::where('estado', ReporteGafete::PAGADO)->count() : null,
+            // su gafete o tarjeta de acceso nuevos ya están en caseta: aviso en cada inicio de sesión hasta que lo recoja
+            'gafetes_listos' => ReporteGafete::listosDe($e),
             'sesion_segundos' => config('kiosko.sesion_minutos') * 60,
         ]);
     }

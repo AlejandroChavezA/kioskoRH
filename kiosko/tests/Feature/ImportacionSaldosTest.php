@@ -33,6 +33,13 @@ class ImportacionSaldosTest extends TestCase
         parent::setUp();
         $this->travelTo('2026-12-02 10:00:00'); // miércoles
         $this->seed(UsuarioPruebaSeeder::class);
+        // el seeder les pone saldo a los de prueba; aquí cada prueba parte sin saldos cargados
+        DB::table('saldos_vacaciones')->delete();
+        // estos archivos traen a los cuatro primeros; el de caseta (555555) no, y contaría como faltante
+        $caseta = Empleado::where('planta', 'PRUEBA')->where('numero_nomina', '555555')->value('id');
+        DB::table('personal_caseta')->where('empleado_id', $caseta)->delete();
+        DB::table('accesos_kiosco')->where('empleado_id', $caseta)->delete();
+        Empleado::whereKey($caseta)->delete();
     }
 
     /** @param array<string, string> $saldos número => saldo */
@@ -254,6 +261,6 @@ class ImportacionSaldosTest extends TestCase
 
         $this->entrar('111111');
         $this->postJson('/kiosko/api/vacaciones', ['inicio' => '2026-12-07', 'fin' => '2026-12-09', 'nss' => '11111111111'])
-            ->assertStatus(422)->assertJsonPath('message', 'Solicitaste 3 días y tienes 2,5 disponibles. Selecciona menos días.');
+            ->assertStatus(422)->assertJsonPath('message', 'Solicitaste 3 días y tienes 2,5 disponibles. Selecciona menos días o solicita los que faltan sin goce de sueldo.');
     }
 }

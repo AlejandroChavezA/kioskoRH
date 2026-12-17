@@ -3,13 +3,17 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\Admin\VacacionController;
+use App\Models\ReporteGafete;
 use App\Models\SolicitudCarta;
+use App\Models\SolicitudDato;
 use App\Models\SolicitudVacaciones;
 use App\Models\Voto;
 use App\Support\Cartas;
 use App\Support\Evaluacion;
 use App\Support\Panel;
+use Database\Seeders\UsuarioPruebaSeeder;
 use Illuminate\Console\Command;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ViewErrorBag;
@@ -30,12 +34,13 @@ class ConstruirDemo extends Command
 
     private const RAIZ = 'https://demo.invalid';
 
-    /** Solo los cuatro usuarios de prueba del UsuarioPruebaSeeder (planta PRUEBA). [número, nombre, puesto, jefe, ingreso, saldo] */
+    /** Solo los usuarios de prueba del UsuarioPruebaSeeder (planta PRUEBA). [número, nombre, puesto, jefe, ingreso]; el saldo sale del seeder */
     private const PRUEBA = [
-        ['111111', 'Empleado Prueba', 'Operador de producción', '333333', '2020-01-01', 12.5],
-        ['222222', 'Empleado Prueba Dos', 'Analista administrativo', '444444', '2021-06-14', 8],
-        ['333333', 'Jefe Prueba', 'Supervisor de producción', null, '2015-03-02', 18.75],
-        ['444444', 'Jefe Prueba Dos', 'Gerente de área', null, '2012-09-17', 22],
+        ['111111', 'Empleado Prueba', 'Operador de producción', '333333', '2020-01-01'],
+        ['222222', 'Empleado Prueba Dos', 'Analista administrativo', '444444', '2021-06-14'],
+        ['333333', 'Jefe Prueba', 'Supervisor de producción', null, '2015-03-02'],
+        ['444444', 'Jefe Prueba Dos', 'Gerente de área', null, '2012-09-17'],
+        ['555555', 'Caseta Prueba', 'Guardia de caseta', '444444', '2019-04-08'],   // perfil caseta
     ];
 
     public function handle(): int
@@ -53,13 +58,14 @@ class ConstruirDemo extends Command
         File::ensureDirectoryExists($salida.'/js');
         File::put($salida.'/.demo', "Generada por php artisan demo:construir\n");
 
-        // CSS, JS y assets tal cual (sin los banners reales del cliente, que están en .gitignore)
+        // CSS, JS y assets tal cual (sin los banners ni el membrete del cliente, que están en .gitignore)
         File::copyDirectory(public_path('css'), $salida.'/css');
         foreach (['kiosko.js', 'admin.js'] as $js) {
             File::copy(public_path("js/{$js}"), "{$salida}/js/{$js}");
         }
         File::copyDirectory(public_path('assets'), $salida.'/assets');
         File::deleteDirectory($salida.'/assets/carteles/banners');
+        File::deleteDirectory($salida.'/assets/membrete');
         File::copy(public_path('favicon.ico'), $salida.'/favicon.ico');
         File::copy(resource_path('demo/demo-api.js'), $salida.'/js/demo-api.js');
         File::put($salida.'/js/demo-datos.js', '/* Generado por php artisan demo:construir: datos ficticios y reglas del sistema */'."\n"
@@ -114,20 +120,29 @@ class ConstruirDemo extends Command
 
         return [
             'construida' => now()->toIso8601String(),
-            'kiosko' => config('kiosko'),
+            // sin rutas del servidor: la demo es pública
+            // ni los datos de la empresa del cliente (razón social, domicilio, registros): las cartas de la demo dicen "Visteon"
+            'kiosko' => array_replace_recursive(
+                Arr::except(config('kiosko'), ['prenomina.carpeta', 'evaluacion.plantilla_word', 'cartas.domicilio', 'cartas.registro_imss', 'cartas.infonavit', 'cartas.rfc']),
+                ['cartas' => ['empresa' => 'Visteon']],
+            ),
             'importacion' => [
                 'columnas' => $base['columnas'], 'fechas' => $base['fechas'], 'obligatorias' => $base['obligatorias'],
                 'encabezados' => $base['encabezados'], 'digitos_numero_nomina' => $base['digitos_numero_nomina'],
                 'planta_predeterminada' => $base['planta_predeterminada'], 'umbral_faltantes' => $base['umbral_faltantes'],
                 'saldos' => ['columnas' => $saldosConfig['columnas'], 'obligatorias' => $saldosConfig['obligatorias'], 'encabezados' => $saldosConfig['encabezados']],
             ],
-            'cartas' => ['tramites' => Cartas::TRAMITES, 'constancias' => Cartas::CONSTANCIAS, 'para_empleado' => SolicitudCarta::PARA_EMPLEADO],
+            'datos' => ['datos' => SolicitudDato::DATOS, 'para_empleado' => SolicitudDato::PARA_EMPLEADO],
+            'gafetes' => ['que' => ReporteGafete::QUE, 'para_empleado' => ReporteGafete::PARA_EMPLEADO],
+            // números de quien tiene el perfil caseta (555555)
+            'caseta' => array_map(fn ($d) => str_repeat($d, 6), UsuarioPruebaSeeder::CASETA),
+            'cartas' => ['tramites' => Cartas::TRAMITES, 'constancias' => Cartas::CONSTANCIAS, 'para_empleado' => SolicitudCarta::PARA_EMPLEADO, 'turno_en_carta' => Cartas::TURNO_EN_CARTA],
             'evaluacion' => ['formato' => Evaluacion::formato(), 'escala' => Evaluacion::ESCALA_METAS, 'conductas' => Evaluacion::CONDUCTAS],
-            'vacaciones' => ['para_empleado' => SolicitudVacaciones::PARA_EMPLEADO, 'para_rh' => VacacionController::PARA_RH],
+            'vacaciones' => ['para_empleado' => SolicitudVacaciones::PARA_EMPLEADO, 'para_rh' => VacacionController::PARA_RH, 'tipos' => SolicitudVacaciones::TIPOS],
             'votos' => ['categorias' => Voto::CATEGORIAS],
             'panel' => ['roles' => Panel::ROLES, 'secciones' => Panel::SECCIONES, 'solo_super' => Panel::SOLO_SUPER],
             'empleados' => $this->prueba(),
-            'saldos' => array_map(fn ($p) => ['planta' => 'PRUEBA', 'numero_nomina' => $p[0], 'saldo' => (float) $p[5]], self::PRUEBA),
+            'saldos' => array_map(fn ($p) => ['planta' => 'PRUEBA', 'numero_nomina' => $p[0], 'saldo' => (float) UsuarioPruebaSeeder::SALDOS[$p[0][0]]], self::PRUEBA),
         ];
     }
 

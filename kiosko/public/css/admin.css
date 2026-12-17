@@ -305,3 +305,10 @@ td.der, th.der { text-align: right; }
 .confirma-cartas .boton { flex: none; }
 .cab .acciones { display: flex; gap: 8px; flex-wrap: wrap; }
 td input[type="checkbox"], th input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--teal); cursor: pointer; }
+
+/* Datos personales: motivo de rechazo en la misma fila */
+.caseta-agregar { display: flex; align-items: flex-end; gap: 12px; margin: 4px 0 18px; }
+.caseta-agregar .campo { margin: 0; width: 260px; }
+.rechazo-dato { display: flex; gap: 8px; justify-content: flex-end; align-items: center; }
+.rechazo-dato input { min-width: 240px; padding: 8px 10px; border: 1px solid var(--borde); border-radius: 8px; font: inherit; }
+.sub .rojo, b.rojo { color: var(--alto); }

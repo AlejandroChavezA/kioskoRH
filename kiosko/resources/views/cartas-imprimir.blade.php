@@ -13,62 +13,91 @@
   .barra b { color: #fff; }
   .barra button { font: inherit; font-weight: 700; font-size: 15px; border: 0; border-radius: 10px; padding: 10px 18px; cursor: pointer; background: #fff; color: #00293F; }
   .barra button.prim { background: #F5821F; color: #00293F; }
-  .hoja { width: 21.59cm; min-height: 27.94cm; margin: 24px auto; padding: 2.5cm 2.4cm; background: #fff; box-shadow: 0 4px 18px rgba(0,41,63,.12); display: flex; flex-direction: column; font-size: 12pt; line-height: 1.6; }
-  .cab { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #006283; padding-bottom: 10px; margin-bottom: 1.4cm; }
-  .empresa { font-size: 18pt; font-weight: 700; color: #00293F; }
-  .folio { font-size: 9pt; color: #5A6B75; text-align: right; }
-  .fecha { text-align: right; margin-bottom: 1cm; }
-  h1 { font-size: 14pt; text-align: center; text-transform: uppercase; letter-spacing: .04em; margin-bottom: .8cm; }
-  .saludo { font-weight: 700; margin-bottom: .5cm; }
-  .hoja p + p { margin-top: .45cm; }
-  .llenar { display: inline-block; min-width: 4.5cm; border-bottom: 1px solid #00293F; }
-  .firma { margin-top: auto; padding-top: 2cm; text-align: center; }
-  .firma .linea { width: 7cm; margin: 0 auto 6px; border-top: 1px solid #00293F; }
+
+  /* Hoja carta con el membrete del cliente ("Visteon Letterhead"): logo arriba a la izquierda y barra abajo,
+     en las medidas del archivo de Word. El texto es el de su "Constancia Normal". */
+  .hoja { position: relative; width: 21.59cm; height: 27.94cm; overflow: hidden; margin: 24px auto; padding: 4.6cm 2.6cm 3cm; background: #fff; box-shadow: 0 4px 18px rgba(0,41,63,.12); font-size: 12pt; line-height: 1.5; color: #000; }
+  .logo { position: absolute; left: 1.55cm; top: 1.54cm; width: 6.29cm; height: 1.33cm; }
+  .empresa { position: absolute; left: 2.6cm; top: 1.8cm; font-size: 16pt; font-weight: 700; color: #00293F; }
+  /* datos de la empresa, arriba a la derecha a la altura del logo, con una línea naranja de acento */
+  .remitente { position: absolute; right: 1.6cm; top: 1.5cm; max-width: 8.4cm; padding-right: .3cm; border-right: 2px solid #F5821F; text-align: right; font-size: 7.5pt; line-height: 1.45; color: #4A5D68; }
+  .remitente b { display: block; margin-bottom: 1px; font-size: 8.5pt; color: #00293F; letter-spacing: .02em; }
+  .folio { position: absolute; left: 1.9cm; bottom: 1.45cm; font-size: 7pt; color: #9AA6AC; }
+  .pie { position: absolute; left: 0; right: 0; bottom: .32cm; height: .95cm; color: #fff; }
+  .pie img { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pie span { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; white-space: pre; }
+  .pie .dir { left: 1.9cm; font-size: 10pt; }
+  .pie .web { left: 77.6%; right: 0; justify-content: center; font-size: 12pt; }
+  .fecha { text-align: right; margin-bottom: .9cm; }
+  .saludo { margin-bottom: .5cm; }
+  .datos { display: grid; grid-template-columns: 6cm 1fr; column-gap: .4cm; margin: .9cm 0 0 .2cm; }
+  .datos dt { font-weight: 700; }
+  .datos .sep { margin-top: .55cm; }
+  .datos dd { margin: 0; }
+  .llenar { display: inline-block; min-width: 5cm; border-bottom: 1px solid #000; }
+  .llenar.salario { min-width: 6.5cm; height: 1.2em; }
+  .texto { margin-top: .8cm; }
+  .firma { position: absolute; left: 0; right: 0; bottom: 4.2cm; text-align: center; font-weight: 700; font-size: 11pt; }
+  .firma .linea { width: 7.5cm; margin: 1.6cm auto .25cm; border-top: 1px solid #000; }
   @page { size: letter; margin: 0; }
   @media print {
     body { background: #fff; }
     .barra { display: none; }
     .hoja { margin: 0; box-shadow: none; page-break-after: always; break-after: page; }
     .hoja:last-child { page-break-after: auto; break-after: auto; }
+    .pie { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   }
 </style>
 </head>
 <body>
 <div class="barra">
-  <p><b>{{ $cartas->count() }} {{ $cartas->count() === 1 ? 'carta' : 'cartas' }}, una por hoja.</b> Formato provisional hasta recibir la plantilla de cada carta.
-    Las cartas con salario llevan el salario en blanco: el sistema todavía no tiene ese dato. Al terminar, regresa al panel y confirma que salieron bien.</p>
+  <p><b>{{ $cartas->count() }} {{ $cartas->count() === 1 ? 'carta' : 'cartas' }}, una por hoja.</b>
+    @if ($cartas->contains('constancia', 'salario'))
+      Las cartas con salario salen con el espacio en blanco: escríbelo antes de entregarlas.
+    @endif
+    Al terminar, regresa al panel y confirma que salieron bien.</p>
   <button class="prim" onclick="window.print()">Imprimir</button>
   <button onclick="window.close()">Cerrar</button>
 </div>
 
 @foreach ($cartas as $c)
-  @php
-    $e = $c['e'];
-    $quien = match (strtoupper((string) $e->genero)) { 'F' => 'la interesada', 'M' => 'el interesado', default => 'la persona interesada' };
-    // párrafo principal: solo lo que trae la plantilla (sin NSS, ingreso, puesto o área se omite esa parte)
-    $hace = 'Por medio de la presente se hace constar que <b>'.e($e->nombre).'</b>, con número de empleado '.e($e->numero_nomina)
-        .($e->nss ? ' y número de seguro social '.e($e->nss) : '')
-        .', labora en '.e($empresa)
-        .($c['ingreso'] ? ' desde el '.e($c['ingreso']) : '')
-        .($e->puesto ? ', con el puesto de '.e($e->puesto) : '')
-        .($e->seccion ? ' en el área de '.e($e->seccion) : '').'.';
-  @endphp
   <section class="hoja">
-    <div class="cab"><span class="empresa">{{ $empresa }}</span><span class="folio">Folio {{ $c['folio'] }}<br>No. de empleado {{ $e->numero_nomina }}</span></div>
-    <p class="fecha">{{ $hoy }}</p>
-    <h1>{{ $c['titulo'] }}</h1>
-    <p class="saludo">A quien corresponda:</p>
-    <p>{!! $hace !!}</p>
-    @if ($c['constancia'] === 'salario')
-      <p>Percibe un salario diario de $<span class="llenar"></span> (<span class="llenar"></span> pesos M.N.).</p>
-    @elseif ($c['constancia'] === 'guarderia')
-      @if ($c['turno']['nombre'])
-        <p>Su turno es el {{ $c['turno']['nombre'] }}, de {{ $c['turno']['dias_texto'] }}, en horario de {{ $c['turno']['horario'] }}.</p>
-      @endif
-      <p>Disfrutará de su periodo de vacaciones del <span class="llenar"></span> al <span class="llenar"></span>, y se reincorpora a sus labores el <span class="llenar"></span>.</p>
+    @if ($membrete)
+      <img class="logo" src="{{ asset('assets/membrete/logo.svg') }}" alt="Visteon">
+    @else
+      <span class="empresa">{{ $empresa }}</span>
     @endif
-    <p>Se extiende la presente a solicitud de {{ $quien }}, {{ $c['para'] }}.</p>
-    <div class="firma"><div class="linea"></div>{{ $firma }}<br>{{ $empresa }}</div>
+    @if ($remitente)
+      <div class="remitente"><b>{{ $remitente[0] }}</b>@foreach (array_slice($remitente, 1) as $linea){{ $linea }}@if (! $loop->last)<br>@endif @endforeach</div>
+    @endif
+    <span class="folio">{{ $c['folio'] }}</span>
+
+    <p class="fecha">{{ $hoy }}</p>
+    <p class="saludo">A QUIEN CORRESPONDA:</p>
+    <p>Por medio de la presente hacemos constar que la siguiente persona es empleada de {{ $empresa }},</p>
+
+    <dl class="datos">
+      @foreach ($c['datos'] as $grupo)
+        @foreach ($grupo as $i => [$etiqueta, $valor])
+          <dt @class(['sep' => $i === 0 && ! $loop->parent->first])>{{ mb_strtoupper($etiqueta) }}:</dt>
+          <dd @class(['sep' => $i === 0 && ! $loop->parent->first])>@if ($valor !== null){{ $valor }}@else<span class="llenar"></span>@endif</dd>
+        @endforeach
+      @endforeach
+      @if ($c['constancia'] === 'salario')
+        <dt class="sep">SALARIO:</dt>
+        <dd class="sep"><span class="llenar salario"></span></dd>
+      @endif
+    </dl>
+
+    @if ($c['constancia'] === 'guarderia')
+      <p class="texto">@if ($c['turno']['horario'])Su horario es de {{ $c['turno']['horario'] }}. @endif Disfrutará de su periodo de vacaciones del <span class="llenar"></span> al <span class="llenar"></span>, y se reincorpora a sus labores el <span class="llenar"></span>.</p>
+    @endif
+
+    <div class="firma">Atentamente<div class="linea"></div>{{ $firma }}</div>
+
+    @if ($membrete)
+      <div class="pie"><img src="{{ asset('assets/membrete/pie.svg') }}" alt=""><span class="dir">VISTEON CORPORATION   |  One Village Center Drive Van Buren Township, MI 48111</span><span class="web">www.visteon.com</span></div>
+    @endif
   </section>
 @endforeach
 

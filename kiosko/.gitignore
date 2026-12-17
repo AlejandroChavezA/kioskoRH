@@ -28,3 +28,6 @@ Thumbs.db
 
 # Banners reales del cliente (traen material interno y la foto de una persona): no se publican en el repo
 /public/assets/carteles/banners/
+
+# Membrete de las cartas (material del cliente, convertido de su "Visteon Letterhead"): se copia a cada servidor
+/public/assets/membrete/

@@ -49,8 +49,56 @@ return [
     ],
 
     // Cartas que RH imprime (formato provisional hasta recibir la plantilla del cliente)
+    /*
+     * Prenómina (cliente, dic. 2026): el sistema de nómina deja en una carpeta el PDF semanal de asistencia
+     * ("Prenómina P50 del 30 de nov al 06 de Dic…"), con todos los empleados. El kiosco lo lee ahí mismo y a cada
+     * quien le muestra solo sus días (App\Services\Prenomina). El PDF nunca se manda al kiosco.
+     */
+    'prenomina' => [
+        'carpeta' => env('KIOSKO_PRENOMINA_CARPETA') ?: storage_path('app/prenomina'),
+        // cuántas semanas puede consultar. El cliente solo quiere la prenómina en curso (nómina deja un solo PDF);
+        // con más de 1 aparecen botones para ver las anteriores que sigan en la carpeta
+        'semanas' => (int) env('KIOSKO_PRENOMINA_SEMANAS', 1),
+        // claves de incidencia del reporte. POR CONFIRMAR con el cliente; la que no esté aquí se muestra tal cual.
+        'incidencias' => [
+            'RE' => 'Retardo',
+            'FI' => 'Falta injustificada',
+            'FJ' => 'Falta justificada',
+            'VAC' => 'Vacaciones',
+            'INC' => 'Incapacidad',
+            'BAJ' => 'Baja',
+        ],
+    ],
+
+    // Permisos por horas (llegar tarde, salir temprano): cada cuánto se elige la hora, hasta cuántas horas,
+    // cuántos días adelante y cuántos días se ofrecen como máximo
+    'permisos' => [
+        'paso_minutos' => 30,
+        'horas_max' => (int) env('KIOSKO_PERMISOS_HORAS_MAX', 4),
+        'dias_adelante' => 14,
+        'max_dias' => 10,
+    ],
+
+    // Perfil caseta: ve los gafetes perdidos que siguen en trámite y, por cuántos días, los ya entregados
+    'caseta' => [
+        'dias_entregados' => (int) env('KIOSKO_CASETA_DIAS_ENTREGADOS', 15),
+    ],
+
+    // Cambios de datos personales (domicilio, teléfono, hijos): días hábiles de su turno para llevar el documento a RH
+    'datos' => [
+        'dias_para_documentos' => (int) env('KIOSKO_DATOS_DIAS', 3),
+    ],
+
+    // Cartas: membrete "Visteon Letterhead" (public/assets/membrete/, no va al repo) y texto de la "Constancia Normal"
     'cartas' => [
+        // razón social tal como va en el texto ("…es empleada de {razón social},"); va solo en el .env del servidor
         'empresa' => env('KIOSKO_CARTAS_EMPRESA', 'Visteon'),
+        // datos de la empresa arriba a la derecha de la carta (vacíos: no sale ese bloque)
+        'domicilio' => env('KIOSKO_CARTAS_DOMICILIO'),
+        'registro_imss' => env('KIOSKO_CARTAS_REG_IMSS'),
+        'infonavit' => env('KIOSKO_CARTAS_INFONAVIT'),
+        'rfc' => env('KIOSKO_CARTAS_RFC'),
+        'ciudad' => env('KIOSKO_CARTAS_CIUDAD', 'Chihuahua, Chih.'),
         'firma' => env('KIOSKO_CARTAS_FIRMA', 'Recursos Humanos'),
     ],
 
@@ -59,6 +107,10 @@ return [
     'vacaciones' => [
         'anticipacion_dias' => (int) env('KIOSKO_VAC_ANTICIPACION', 1), // desde cuándo se puede pedir (1 = a partir de mañana)
         'meses_adelante' => (int) env('KIOSKO_VAC_MESES', 4),          // hasta qué mes muestra el calendario
+        // Cómo se eligen las fechas en el calendario del kiosco (ver docs/vacaciones-seleccion-por-dia.md):
+        //   'dias'    = se toca cada día, uno por uno; pueden no ser seguidos (cliente, diciembre 2026)
+        //   'periodo' = como antes: se toca el primer día y el último, y cuentan los días laborables entre los dos
+        'seleccion' => env('KIOSKO_VAC_SELECCION', 'dias') === 'periodo' ? 'periodo' : 'dias',
 
         // Calendario Visteon 2027 (trae también diciembre 2026 y enero 2028): festivos de ley y festivos Visteon.
         // Los festivos de EUA del calendario no van: en la planta son días laborales.

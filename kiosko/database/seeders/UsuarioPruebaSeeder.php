@@ -4,10 +4,12 @@ namespace Database\Seeders;
 
 use App\Models\AccesoKiosco;
 use App\Models\Empleado;
+use App\Models\PersonalCaseta;
 use App\Models\User;
 use App\Services\Importacion\Normalizador;
 use App\Support\Panel;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
@@ -17,6 +19,8 @@ use RuntimeException;
  *     222222 / 22222222222 sin gente a cargo (su jefe es 444444)
  *     333333 / 33333333333 con gente a cargo
  *     444444 / 44444444444 con gente a cargo
+ * - Saldo de vacaciones con decimales, como en el archivo de nómina (SALDOS): 222222 tiene medio día,
+ *   para probar el permiso sin goce de sueldo cuando no alcanzan los días.
  * - Panel: "prueba" / 11111111 (super admin) y "rh.prueba" / 11111111 (Admin RH con Vacaciones, Cartas, Empleados, Comunicados, Votaciones y Evaluaciones).
  * Solo para desarrollo: se niega a correr en producción.
  * Van en la planta "PRUEBA" para que las importaciones de la plantilla real no los toquen ni los cuenten como faltantes.
@@ -31,7 +35,14 @@ class UsuarioPruebaSeeder extends Seeder
         '2' => ['Empleado Prueba Dos', 'Analista administrativo', '4'],
         '3' => ['Jefe Prueba', 'Supervisor de producción', null],
         '4' => ['Jefe Prueba Dos', 'Gerente de área', null],
+        '5' => ['Caseta Prueba', 'Guardia de caseta', '4'],   // perfil caseta
     ];
+
+    /** los que tienen el perfil caseta en el kiosco */
+    public const CASETA = ['5'];
+
+    /** dígito => saldo de vacaciones (días, con decimales como en nómina) */
+    public const SALDOS = ['1' => 9.5, '2' => 0.5, '3' => 5.5, '4' => 12.5, '5' => 6.0];
 
     public function run(): void
     {
@@ -64,16 +75,29 @@ class UsuarioPruebaSeeder extends Seeder
 
             // sin bloqueos pendientes de pruebas anteriores
             AccesoKiosco::updateOrCreate(['empleado_id' => $empleado->id], ['intentos_fallidos' => 0, 'bloqueado_hasta' => null]);
+
+            // saldo propio de la planta PRUEBA: las cargas del archivo de saldos solo reemplazan las plantas que traen
+            $saldo = ['planta' => 'PRUEBA', 'numero_nomina' => $numero($d), 'nombre' => $nombre, 'saldo' => self::SALDOS[$d]];
+            DB::table('saldos_vacaciones')->updateOrInsert(
+                ['planta' => 'PRUEBA', 'numero_nomina' => $numero($d)],
+                $saldo + ['huella' => hash('sha256', json_encode($saldo)), 'importacion_id' => null, 'created_at' => now(), 'updated_at' => now()],
+            );
+        }
+
+        foreach (self::CASETA as $d) {
+            PersonalCaseta::firstOrCreate(['empleado_id' => Empleado::where('planta', 'PRUEBA')->where('numero_nomina', $numero($d))->value('id')]);
         }
 
         User::updateOrCreate(['usuario' => 'prueba'], [
             'name' => 'Super Admin Prueba', 'password' => '11111111', 'rol' => Panel::SUPER_ADMIN, 'secciones' => null, 'activo' => true,
         ]);
         User::updateOrCreate(['usuario' => 'rh.prueba'], [
-            'name' => 'Admin RH Prueba', 'password' => '11111111', 'rol' => Panel::ADMIN_RH, 'secciones' => ['vacaciones', 'cartas', 'empleados', 'comunicados', 'votos', 'evaluaciones'], 'activo' => true,
+            'name' => 'Admin RH Prueba', 'password' => '11111111', 'rol' => Panel::ADMIN_RH, 'secciones' => ['vacaciones', 'cartas', 'datos', 'gafetes', 'empleados', 'comunicados', 'votos', 'evaluaciones'], 'activo' => true,
         ]);
 
         $this->command?->info('Kiosco (número / NSS): 111111 / 11111111111 y 222222 / 22222222222 sin gente a cargo; 333333 y 444444 (NSS con el mismo dígito) con gente a cargo.');
+        $this->command?->info('Caseta: 555555 / 55555555555 (perfil caseta; su jefe es 444444).');
+        $this->command?->info('Saldos de vacaciones: 111111 9,5 días; 222222 0,5 (para probar el permiso sin goce); 333333 5,5; 444444 12,5; 555555 6.');
         $this->command?->info('Panel: prueba / 11111111 (super admin), rh.prueba / 11111111 (Admin RH).');
     }
 }

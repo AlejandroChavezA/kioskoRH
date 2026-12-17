@@ -22,7 +22,7 @@ class EvaluacionesTest extends TestCase
         Carbon::setTestNow('2026-12-08 10:00');
         $this->seed(UsuarioPruebaSeeder::class);
         // en el equipo de 333333: 111111 (1er turno) y una persona administrativa, que no se evalúa
-        Empleado::create(['planta' => 'PRUEBA', 'numero_nomina' => '555555', 'nombre' => 'Ana Administrativa', 'turno' => 'Administrativo', 'clave_supervisor' => '333333', 'huella' => 'x5']);
+        Empleado::create(['planta' => 'PRUEBA', 'numero_nomina' => '505050', 'nombre' => 'Ana Administrativa', 'turno' => 'Administrativo', 'clave_supervisor' => '333333', 'huella' => 'x5']);
     }
 
     private function entrar(string $numero): void
@@ -174,7 +174,7 @@ class EvaluacionesTest extends TestCase
         $this->putJson('/kiosko/api/evaluaciones/equipo/'.$this->id('111111'), $this->completa())->assertForbidden();
 
         $this->entrar('333333');
-        $this->getJson('/kiosko/api/evaluaciones/equipo/'.$this->id('555555'))->assertForbidden();   // administrativa
+        $this->getJson('/kiosko/api/evaluaciones/equipo/'.$this->id('505050'))->assertForbidden();   // administrativa
         $this->getJson('/kiosko/api/yo')->assertJson(['evaluacion' => null]);   // sin jefe: a nadie le toca evaluarlo
 
         $this->entrar('111111');   // sin gente a cargo

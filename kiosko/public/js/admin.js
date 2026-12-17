@@ -67,14 +67,14 @@
 
   // ================= Estado =================
   const st = {
-    rol: ES_SUPER ? "ti" : "rh", ruta: "inicio", vacFiltro: "pend", vacSel: null, rechazo: false, vacs: null, vacsError: null, vacEnviando: false,
+    rol: ES_SUPER ? "ti" : "rh", ruta: "inicio", vacFiltro: "ok", vacSel: null, rechazo: false, vacs: null, vacsError: null, vacEnviando: false,
     tkFiltro: "abiertos", tkSel: "TKT-0880", busca: "", empPagina: 1, bitFiltro: "todo", imps: null, impsError: null,
     comNuevo: { t: "", f: "", desde: "2026-11-26", hasta: "2026-12-11", banner: null, bannerArchivo: "", img: null, archivo: "" },
     imp: null, params: { sesion: 2, pin: 3, anticip: 3, retencion: 5 },
   };
   // lo que puede ver quien entró
-  const NAV_RH = [["inicio", "Inicio", "i-casa"], ["vacaciones", "Vacaciones", "i-sol"], ["reportes", "Reportes", "i-chat"], ["cartas", "Cartas por imprimir", "i-impresora"], ["comunicados", "Comunicados", "i-megafono"], ["votos", "Votaciones", "i-estrella"], ["evaluaciones", "Evaluaciones", "i-portapapeles"], ["empleados", "Empleados", "i-gente"], ["integraciones", "Importar datos", "i-sync"], ["bitacora", "Bitácora", "i-lista"]];
-  const NAV_TI = [["inicio", "Inicio", "i-casa"], ["usuarios", "Usuarios del panel", "i-llave"], ["equipos", "Jefes y equipos", "i-gente"], ["empleados", "Empleados", "i-gente"], ["campos", "Campos", "i-campos"], ["integraciones", "Importar datos", "i-sync"], ["bitacora", "Bitácora", "i-lista"], ["parametros", "Parámetros", "i-engrane"]];
+  const NAV_RH = [["inicio", "Inicio", "i-casa"], ["vacaciones", "Vacaciones", "i-sol"], ["reportes", "Reportes", "i-chat"], ["cartas", "Cartas por imprimir", "i-impresora"], ["datos", "Datos personales", "i-doc"], ["gafetes", "Gafetes y accesos", "i-credencial"], ["comunicados", "Comunicados", "i-megafono"], ["votos", "Votaciones", "i-estrella"], ["evaluaciones", "Evaluaciones", "i-portapapeles"], ["empleados", "Empleados", "i-gente"], ["integraciones", "Importar datos", "i-sync"], ["bitacora", "Bitácora", "i-lista"]];
+  const NAV_TI = [["inicio", "Inicio", "i-casa"], ["usuarios", "Usuarios del panel", "i-llave"], ["equipos", "Jefes y equipos", "i-gente"], ["caseta", "Perfil caseta", "i-escudo"], ["empleados", "Empleados", "i-gente"], ["campos", "Campos", "i-campos"], ["integraciones", "Importar datos", "i-sync"], ["bitacora", "Bitácora", "i-lista"], ["parametros", "Parámetros", "i-engrane"]];
   // super admin: su dashboard de TI y, aparte, las secciones de RH; Admin RH: solo las que le asignaron
   const GRUPOS = ES_SUPER
     ? [["Tecnología", NAV_TI], ["Recursos Humanos", NAV_RH.filter(([r]) => !NAV_TI.some(([x]) => x === r))]]
@@ -83,15 +83,18 @@
   const TITULOS = {
     "rh/inicio": [`Buenos días, ${NOMBRE_PILA}`, "Lo pendiente de hoy, miércoles 25 de noviembre"],
     "ti/inicio": [`Buenos días, ${NOMBRE_PILA}`, "Estado del sistema, miércoles 25 de noviembre"],
-    vacaciones: ["Vacaciones", "Revisa cada solicitud antes de aprobarla"],
+    vacaciones: ["Vacaciones", "Reporte de vacaciones y permisos sin goce. Los aprueba el jefe directo en el kiosco"],
     reportes: ["Reportes", "Lo que los empleados mandaron desde el kiosco"],
     cartas: ["Cartas por imprimir", "Las que piden en el kiosco se juntan aquí; imprímelas de una vez"],
+    datos: ["Datos personales", "Cambios de domicilio, teléfono e hijos pedidos en el kiosco. Valídalos cuando la persona traiga su documento"],
+    gafetes: ["Gafetes y accesos", "Gafetes y tarjetas de acceso perdidos, reportados en el kiosco: solicitud de pago, pago en Laborales y entrega en caseta"],
     comunicados: ["Comunicados", "Avisos de la cinta de los kioscos"],
     evaluaciones: ["Evaluaciones de desempeño", "Las llenan los jefes en el kiosco; el empleado la confirma y aquí se imprime para firmar"],
     votos: ["Votaciones", "Compañero y supervisor destacado del mes, según votan en el kiosco"],
     empleados: ["Empleados", "Vienen de la plantilla. Se actualizan con cada importación"],
     usuarios: ["Usuarios del panel", "Quién entra a este panel y qué secciones ve"],
     equipos: ["Jefes y equipos", "Quién tiene gente a cargo, según la Clave Supervisor de la plantilla"],
+    caseta: ["Perfil caseta", "Quién ve en el kiosco el cuadro Caseta: gafetes perdidos, avisar que el nuevo está listo y entregarlo"],
     campos: ["Campos de Mis datos", "Activa campos sin tocar código"],
     integraciones: ["Importar datos", "Plantilla de empleados y saldos de vacaciones"],
     bitacora: ["Bitácora", "Registro de accesos y acciones sensibles"],
@@ -125,7 +128,8 @@
     if (!r.ok) throw new Error(r.status === 403 ? "No tienes permiso para esta sección." : j.message || `El servidor respondió con error ${r.status}.`);
     return j;
   }
-  // solicitudes de vacaciones (Inicio de RH, menú y Vacaciones). RH solo resuelve las que ya autorizó el jefe directo.
+  // solicitudes de vacaciones y permisos sin goce (Inicio de RH, menú y Vacaciones). Las aprueba el jefe directo y RH
+  // las ve como reporte; RH solo resuelve las de quien no tiene jefe en la plantilla (con_rh).
   const PUEDE_VAC = ES_SUPER || PANEL.secciones.includes("vacaciones");
   async function cargarVacs() {
     if (!PUEDE_VAC) return;
@@ -133,10 +137,21 @@
     catch (e) { st.vacs = st.vacs || []; st.vacsError = e.message; }
   }
   const FILTRO_VAC = { pend: ["con_rh"], jefe: ["con_jefe"], ok: ["aprobada"], no: ["rechazada_jefe", "rechazada_rh", "cancelada"] };
-  const CHIP_VAC = { con_jefe: ["Con el jefe", "info"], con_rh: ["Por revisar", "pend"], aprobada: ["Aprobada", "ok"], rechazada_jefe: ["Rechazada por el jefe", "no"], rechazada_rh: ["Rechazada", "no"], cancelada: ["Cancelada", "gris"] };
+  const CHIP_VAC = { con_jefe: ["Con el jefe", "info"], con_rh: ["Por revisar (sin jefe)", "pend"], aprobada: ["Aprobada", "ok"], rechazada_jefe: ["Rechazada por el jefe", "no"], rechazada_rh: ["Rechazada", "no"], cancelada: ["Cancelada", "gris"] };
   const diaVac = ymd => new Date(ymd + "T12:00").toLocaleDateString("es-MX", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "");
-  const rangoVac = v => v.inicio === v.fin ? diaVac(v.inicio) : `Del ${diaVac(v.inicio)} al ${diaVac(v.fin)}`;
+  // desde dic. 2026 los días se eligen uno por uno: si no van seguidos (seguidos: false) se listan todos
+  const yJuntaVac = a => a.length < 2 ? a.join("") : `${a.slice(0, -1).join(", ")} y ${a.at(-1)}`;
+  const diasVac = fs => yJuntaVac(fs.map(diaVac));
+  const rangoVac = v => v.inicio === v.fin ? diaVac(v.inicio) : v.seguidos === false && v.fechas?.length ? diasVac(v.fechas) : `Del ${diaVac(v.inicio)} al ${diaVac(v.fin)}`;
   const enviadaVac = v => new Date(v.enviada).toLocaleDateString("es-MX", { day: "numeric", month: "short" }).replace(".", "");
+  const TIPO_VAC = { vacaciones: "Vacaciones", sin_goce: "Permiso sin goce de sueldo", mixta: "Vacaciones y días sin goce de sueldo" };
+  // si no le alcanzaban los días: primero sus vacaciones y el resto sin goce de sueldo (dias_sin_goce)
+  const sinGoceTxt = v => v.tipo === "sin_goce" ? "Permiso sin goce de sueldo" : `${v.dias_sin_goce} ${v.dias_sin_goce === 1 ? "día" : "días"} sin goce de sueldo`;
+  const tipoVac = v => v.dias_sin_goce > 0 ? `<span class="estado no">${v.tipo === "sin_goce" ? "Sin goce de sueldo" : `${v.dias_sin_goce} sin goce`}</span>` : "";
+  // cuándo quedó aprobada: la aprobación del jefe es la final; RH solo aprueba las de quien no tiene jefe
+  const aprobadaEn = v => v.rh_resuelto_en || v.jefe_resuelto_en;
+  const recientes = (dias = 7) => (st.vacs || []).filter(v => v.estado === "aprobada" && aprobadaEn(v) && Date.now() - new Date(aprobadaEn(v)) < dias * 864e5)
+    .sort((a, b) => aprobadaEn(b).localeCompare(aprobadaEn(a)));
   // cartas que piden en el kiosco: se juntan "por imprimir" y RH las imprime de una vez en una ventana
   const PUEDE_CARTAS = ES_SUPER || PANEL.secciones.includes("cartas");
   async function cargarCartas() {
@@ -217,7 +232,7 @@
 
   // ================= Navegación =================
   function pintarNav() {
-    const cuentas = { vacaciones: pendVac(), reportes: TICKETS.filter(t => t.e === "nuevo").length, cartas: pendCartas() };
+    const cuentas = { vacaciones: pendVac(), reportes: TICKETS.filter(t => t.e === "nuevo").length, cartas: pendCartas(), datos: (st.datosP?.solicitudes || []).filter(s => s.estado === "pendiente").length, gafetes: (st.gafetes?.reportes || []).filter(r => r.estado === "pendiente" || r.estado === "pago_solicitado").length };
     $("#nav").innerHTML = GRUPOS.map(([titulo, items]) => `<div class="nav-titulo">${titulo}</div>` +
       items.map(([r, n, i]) => `<button class="nav-btn ${st.ruta === r ? "on" : ""}" data-ruta="${r}">${ico(i)}${n}${cuentas[r] ? `<span class="cuenta num">${cuentas[r]}</span>` : ""}</button>`).join("")).join("");
     $("#yo-nom").textContent = PANEL.nombre;
@@ -281,10 +296,10 @@
     const viejos = TICKETS.filter(t => t.e !== "cerrado" && t.dias > 2).length;
     if ((PUEDE_VAC && !st.vacs) || (PUEDE_CARTAS && !st.cartas)) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; Promise.all([PUEDE_VAC && !st.vacs ? cargarVacs() : null, PUEDE_CARTAS && !st.cartas ? cargarCartas() : null]).then(() => st.ruta === "inicio" && pintar()); return; }
     const cartas = porImprimir();
-    const pend = (st.vacs || []).filter(v => v.estado === "con_rh").slice(-3);
+    const pend = (st.vacs || []).filter(v => v.estado === "con_rh").slice(-3), semana = recientes(7);
     $("#main").innerHTML = `
       <div class="rejilla r-4">
-        <div class="tarjeta dato clave"><span class="etq">Vacaciones por revisar</span><span class="valor num">${pendVac()}</span><span class="nota">${(st.vacs || []).filter(v => v.estado === "con_rh" && v.cruces.length).length} con fechas que se cruzan</span></div>
+        <div class="tarjeta dato clave"><span class="etq">Vacaciones aprobadas, 7 días</span><span class="valor num">${semana.length}</span><span class="nota">${semana.filter(v => v.dias_sin_goce > 0).length} con días sin goce de sueldo${pendVac() ? `. ${pendVac()} sin jefe por revisar` : ""}</span></div>
         <div class="tarjeta dato"><span class="etq">Reportes abiertos</span><span class="valor num">${abiertos()}</span><span class="nota ${viejos ? "alerta" : ""}">${viejos} llevan más de 2 días</span></div>
         <div class="tarjeta dato"><span class="etq">Cartas por imprimir</span><span class="valor num">${pendCartas()}</span><span class="nota">${cartas.length ? `La más antigua: ${horaCarta(cartas[0].pedida)}` : "No hay pendientes"}</span></div>
         <div class="tarjeta dato"><span class="etq">Sesiones en kioscos hoy</span><span class="valor num">${SESIONES.at(-1)[2]}</span><span class="nota">Ayer fueron ${SESIONES.at(-2)[2]}</span></div>
@@ -310,35 +325,45 @@
           || `<div class="vacio"><b>No hay cartas por imprimir</b><span>Aparecen aquí en cuanto alguien pide una en el kiosco.</span></div>`}
           ${cartas.length > 5 ? `<p class="nota" style="font-size:13px;color:var(--suave);padding:8px 4px">Y ${cartas.length - 5} más.</p>` : ""}</div>
       </section>` : ""}
-      <section class="tarjeta">
-        <div class="cab"><div><h2>Vacaciones por revisar</h2><p>Las más antiguas primero</p></div><button class="boton claro mini" data-ruta="vacaciones">Ver todas</button></div>
+      ${pend.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>Sin jefe: por revisar</h2><p>No tienen jefe en la plantilla, así que las aprueba RH</p></div><button class="boton claro mini" data-ruta="vacaciones">Ver todas</button></div>
         <div class="lista">${pend.slice().reverse().map(v => { const e = v.empleado; return `
-          <button class="item" data-ir-vac="${v.id}"><span class="avatar">${esc(iniciales(e.nombre))}</span>
+          <button class="item" data-ir-vac="${v.id}" data-ir-filtro="pend"><span class="avatar">${esc(iniciales(e.nombre))}</span>
             <span class="txt"><b>${esc(e.nombre)}</b><span>${txt(e.seccion)}. ${rangoVac(v)}, ${v.dias} ${v.dias === 1 ? "día" : "días"}</span></span>
-            ${v.cruces.length ? `<span class="estado pend">Se cruza</span>` : ""}<span class="estado gris">Enviada el ${enviadaVac(v)}</span></button>`; }).join("") || `<div class="vacio"><b>No hay vacaciones por revisar</b><span>Llegan aquí cuando el jefe directo las autoriza en el kiosco.</span></div>`}</div>
+            ${tipoVac(v)}${v.cruces.length ? `<span class="estado pend">Se cruza</span>` : ""}<span class="estado gris">Enviada el ${enviadaVac(v)}</span></button>`; }).join("")}</div>
+      </section>` : ""}
+      <section class="tarjeta">
+        <div class="cab"><div><h2>Vacaciones aprobadas</h2><p>Últimos 7 días. Las aprueba el jefe directo en el kiosco</p></div><button class="boton claro mini" data-ruta="vacaciones">Ver reporte</button></div>
+        <div class="lista">${semana.slice(0, 5).map(v => { const e = v.empleado; return `
+          <button class="item" data-ir-vac="${v.id}" data-ir-filtro="ok"><span class="avatar">${esc(iniciales(e.nombre))}</span>
+            <span class="txt"><b>${esc(e.nombre)}</b><span>${txt(e.seccion)}. ${rangoVac(v)}, ${v.dias} ${v.dias === 1 ? "día" : "días"}</span></span>
+            ${tipoVac(v)}<span class="estado ok">Aprobó ${esc(v.rh_resuelto_en ? v.rh_quien || "RH" : (v.jefe || "su jefe").split(" ")[0])}</span></button>`; }).join("") || `<div class="vacio"><b>No hay vacaciones aprobadas esta semana</b><span>Aparecen aquí en cuanto el jefe directo las aprueba en el kiosco.</span></div>`}</div>
       </section>`;
-    $("#main").onclick = e => { const b = e.target.closest("[data-ir-vac]"); if (b) { st.vacSel = +b.dataset.irVac; st.vacFiltro = "pend"; ir("vacaciones"); } };
+    $("#main").onclick = e => { const b = e.target.closest("[data-ir-vac]"); if (b) { st.vacSel = +b.dataset.irVac; st.vacFiltro = b.dataset.irFiltro || "ok"; ir("vacaciones"); } };
   };
 
   VISTAS.vacaciones = () => {
     if (!st.vacs) { $("#main").innerHTML = `<div class="vacio"><b>Cargando solicitudes…</b></div>`; cargarVacs().then(() => st.ruta === "vacaciones" && pintar()); return; }
-    const filtros = [["pend", "Por revisar"], ["jefe", "Con el jefe"], ["ok", "Aprobadas"], ["no", "Rechazadas"], ["todas", "Todas"]];
+    const filtros = [["ok", "Aprobadas"], ["jefe", "Con el jefe"], ["no", "Rechazadas"], ["todas", "Todas"]];
+    if (st.vacs.some(v => v.estado === "con_rh") || st.vacFiltro === "pend") filtros.splice(2, 0, ["pend", "Sin jefe: por revisar"]);
     const de = k => k === "todas" ? st.vacs : st.vacs.filter(v => FILTRO_VAC[k].includes(v.estado));
     const lista = de(st.vacFiltro);
     if (!lista.some(v => v.id === st.vacSel)) st.vacSel = lista[0]?.id;
     const v = lista.find(x => x.id === st.vacSel), e = v?.empleado;
     const historia = v ? [
       ["Enviada desde el kiosco", fechaHora(v.enviada)],
-      v.jefe ? ["Jefe directo", `${esc(v.jefe)}${v.jefe_resuelto_en ? `. ${v.estado === "rechazada_jefe" ? "Rechazó" : "Autorizó"} el ${fechaHora(v.jefe_resuelto_en)}` : ". Aún no responde"}`] : ["Jefe directo", "Sin jefe registrado en la plantilla: llegó directo a RH"],
+      v.jefe ? ["Jefe directo", `${esc(v.jefe)}${v.jefe_resuelto_en ? `. ${v.estado === "rechazada_jefe" ? "Rechazó" : "Aprobó"} el ${fechaHora(v.jefe_resuelto_en)}` : ". Aún no responde"}`] : ["Jefe directo", "Sin jefe registrado en la plantilla: llegó directo a RH"],
       v.rh_resuelto_en ? ["RH", `${esc(v.rh_quien || "RH")}, ${fechaHora(v.rh_resuelto_en)}`] : null,
     ].filter(Boolean) : [];
-    const detalle = !v ? `<div class="vacio">${ico("i-palomita")}<b>No hay solicitudes aquí</b><span>${st.vacFiltro === "pend" ? "Llegan aquí cuando el jefe directo las autoriza en el kiosco." : "Cuando un empleado solicite vacaciones en el kiosco, aparece en esta lista."}</span></div>` : `
+    const detalle = !v ? `<div class="vacio">${ico("i-palomita")}<b>No hay solicitudes aquí</b><span>${st.vacFiltro === "pend" ? "Solo llegan aquí las de quien no tiene jefe en la plantilla." : st.vacFiltro === "ok" ? "Aparecen aquí en cuanto el jefe directo las aprueba en el kiosco." : "Cuando un empleado solicite vacaciones en el kiosco, aparece en esta lista."}</span></div>` : `
       <div class="detalle">
         <div class="cab" style="margin:0"><div><h2>${esc(e.nombre)}</h2><p>${txt(e.puesto)}, ${txt(e.seccion)}. Turno ${txt(e.turno)}. No. ${esc(e.numero)}</p></div>${chip(CHIP_VAC[v.estado])}</div>
         <div class="renglones">
           <div class="renglon"><span>Folio</span><b class="num">${esc(v.folio)}</b></div>
+          <div class="renglon"><span>Tipo</span><b>${TIPO_VAC[v.tipo] || "Vacaciones"}</b></div>
           <div class="renglon"><span>Fechas</span><b>${rangoVac(v)}</b></div>
-          <div class="renglon"><span>Días que usa</span><b class="num">${v.dias}</b></div>
+          ${v.dias_vacaciones > 0 ? `<div class="renglon"><span>Días de vacaciones</span><b class="num">${v.dias_vacaciones}${v.dias_sin_goce ? (v.seguidos === false ? ` (${diasVac(v.fechas.slice(0, v.dias_vacaciones))})` : ` (hasta el ${diaVac(v.vacaciones_hasta)})`) : ""}</b></div>` : ""}
+          ${v.dias_sin_goce > 0 ? `<div class="renglon"><span>Días sin goce de sueldo</span><b class="num">${v.dias_sin_goce} (${v.seguidos === false ? diasVac(v.fechas.slice(v.dias_vacaciones)) : `desde el ${diaVac(v.sin_goce_desde)}`})</b></div>` : ""}
           <div class="renglon"><span>Regresa</span><b>${v.regreso ? diaVac(v.regreso) : "—"}</b></div>
           ${historia.map(([a, b]) => `<div class="renglon"><span>${a}</span><b>${b}</b></div>`).join("")}
         </div>
@@ -348,9 +373,9 @@
           <div class="acciones" style="justify-content:flex-start"><button class="boton peligro" id="confirmar-rechazo" ${st.vacEnviando ? "disabled" : ""}>${ico("i-x")}Rechazar solicitud</button><button class="boton claro" id="cancelar-rechazo">Cancelar</button></div>` : `
           <div class="acciones" style="justify-content:flex-start"><button class="boton" id="aprobar" ${st.vacEnviando ? "disabled" : ""}>${ico("i-palomita")}Aprobar</button><button class="boton peligro" id="rechazar">${ico("i-x")}Rechazar</button></div>
           <p style="font-size:13px;color:var(--suave)">El empleado ve la respuesta en el kiosco la próxima vez que entre. En esta fase, el registro en A3 se captura a mano.</p>`)
-        : v.estado === "con_jefe" ? `<div class="aviso-linea">${ico("i-sol")}<span>Espera la autorización de su jefe directo en el kiosco. Cuando la autorice, podrás aprobarla aquí.</span></div>`
+        : v.estado === "con_jefe" ? `<div class="aviso-linea">${ico("i-sol")}<span>Espera la respuesta de su jefe directo en el kiosco. Con su aprobación queda aprobada; RH no tiene que hacer nada.</span></div>`
         : `<div class="aviso-linea ${v.estado === "aprobada" ? "bien" : "error"}">${ico(v.estado === "aprobada" ? "i-palomita" : "i-x")}<span>${
-            v.estado === "aprobada" ? `Aprobada por ${esc(v.rh_quien || "RH")}.`
+            v.estado === "aprobada" ? (v.rh_resuelto_en ? `Aprobada por ${esc(v.rh_quien || "RH")}.` : `Aprobada por su jefe directo, ${esc(v.jefe || "")}.${v.dias_sin_goce > 0 ? ` Tiene ${v.dias_sin_goce} ${v.dias_sin_goce === 1 ? "día" : "días"} sin goce de sueldo desde el ${diaVac(v.sin_goce_desde)}: descuéntalos en nómina.` : ""}`)
             : v.estado === "rechazada_jefe" ? `Rechazada por su jefe directo. Motivo: ${txt(v.jefe_motivo)}`
             : v.estado === "rechazada_rh" ? `Rechazada por ${esc(v.rh_quien || "RH")}. Motivo: ${txt(v.rh_motivo)}` : "Cancelada."}</span></div>`}
       </div>`;
@@ -361,7 +386,7 @@
         <section class="tarjeta"><div class="tabla-caja"><table>
           <thead><tr><th>Empleado</th><th>Fechas</th><th class="der">Días</th><th>Enviada</th><th>Estado</th></tr></thead>
           <tbody>${lista.map(x => `<tr class="clic ${x.id === st.vacSel ? "sel" : ""}" data-vac="${x.id}">
-            <td><b>${esc(x.empleado.nombre)}</b><span class="sub">${txt(x.empleado.seccion)}</span></td><td>${rangoVac(x)}${x.cruces.length ? `<span class="sub" style="color:#8A5A07">Se cruza con otra solicitud</span>` : ""}</td>
+            <td><b>${esc(x.empleado.nombre)}</b><span class="sub">${txt(x.empleado.seccion)}</span></td><td>${rangoVac(x)}${x.dias_sin_goce > 0 ? `<span class="sub" style="color:#A8322E;font-weight:700">${sinGoceTxt(x)}</span>` : ""}${x.cruces.length ? `<span class="sub" style="color:#8A5A07">Se cruza con otra solicitud</span>` : ""}</td>
             <td class="der num">${x.dias}</td><td>${enviadaVac(x)}</td><td>${chip(CHIP_VAC[x.estado])}</td></tr>`).join("") || `<tr><td colspan="5"><div class="vacio"><b>Nada por aquí</b></div></td></tr>`}</tbody>
         </table></div></section>
         <section class="tarjeta">${detalle}</section>
@@ -475,6 +500,122 @@
         if (st.cartasSel.size === pend.length) st.cartasSel = null;
         pintar();
       }
+    };
+  };
+
+  // Datos personales: lo pide el empleado en el kiosco ("Te escuchamos"); RH lo valida cuando trae su documento
+  // (acta de nacimiento o comprobante de domicilio; el teléfono no lleva) o lo rechaza con motivo.
+  // Validar no cambia la plantilla: RH lo actualiza en su sistema y llega con el siguiente Excel.
+  async function cargarDatosP() {
+    try { st.datosP = await api("datos"); st.datosPError = null; }
+    catch (e) { st.datosP = st.datosP || { solicitudes: [] }; st.datosPError = e.message; }
+  }
+  if (ES_SUPER || PANEL.secciones.includes("datos")) cargarDatosP().then(pintarNav);
+  VISTAS.datos = () => {
+    if (!st.datosP) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; cargarDatosP().then(() => st.ruta === "datos" && pintar()); return; }
+    const todas = st.datosP.solicitudes, pend = todas.filter(s => s.estado === "pendiente"), hechas = todas.filter(s => s.estado !== "pendiente").reverse();
+    const valor = (s, v) => s.dato === "hijos" ? (v == null ? "—" : `${esc(v)} ${+v === 1 ? "hijo" : "hijos"}`) : txt(v);
+    const doc = s => !s.documento ? `<span class="sub">No lleva documento</span>`
+      : `${esc(s.documento[0].toUpperCase() + s.documento.slice(1))}<span class="sub">${s.vencida ? `<b class="rojo">No lo ha traído.</b> Plazo: ` : "Plazo: "}${fechaCorta(s.limite)}</span>`;
+    const emp = s => `<b>${esc(s.empleado.nombre)}</b><span class="sub">No. ${esc(s.empleado.numero)}. ${txt(s.empleado.puesto)}</span>`;
+    const filaPend = s => `<tr>
+        <td class="num">${esc(s.folio)}<span class="sub">${horaCarta(s.pedida)}</span></td><td>${emp(s)}</td>
+        <td><b>${esc(s.dato_nombre)}</b><span class="sub">Antes: ${valor(s, s.valor_anterior)}</span><span class="sub">Nuevo: <b>${valor(s, s.valor_nuevo)}</b></span></td>
+        <td>${doc(s)}</td>
+        <td class="der">${st.datoRechazo === s.id
+          ? `<div class="rechazo-dato"><input id="dato-motivo" maxlength="500" placeholder="Motivo (lo verá en el kiosco)"><button class="boton mini peligro" data-rechazar="${s.id}">Rechazar</button><button class="boton claro mini" data-cancelar-rechazo>Cancelar</button></div>`
+          : `<button class="boton mini" data-validar="${s.id}">${ico("i-palomita")}${s.documento ? "Trajo su documento" : "Validar"}</button> <button class="boton claro mini" data-rechazo="${s.id}">Rechazar</button>`}</td></tr>`;
+    const filaHecha = s => `<tr><td class="num">${esc(s.folio)}</td><td>${emp(s)}</td><td>${esc(s.dato_nombre)}: ${valor(s, s.valor_nuevo)}</td>
+        <td>${chip(s.estado === "validada" ? ["Validado", "ok"] : ["Rechazado", "no"])}${s.rh_motivo ? `<span class="sub">${esc(s.rh_motivo)}</span>` : ""}</td>
+        <td>${horaCarta(s.rh_resuelto_en)}<span class="sub">${txt(s.rh_quien)}</span></td></tr>`;
+    $("#main").innerHTML = `
+      ${st.datosPError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.datosPError)}</span></div>` : ""}
+      <section class="tarjeta">
+        <div class="cab"><div><h2>Por validar</h2><p>${pend.length ? `${pend.length} ${pend.length === 1 ? "solicitud" : "solicitudes"}. Valida cuando la persona traiga su documento y ya lo hayas actualizado en tu sistema.` : "No hay cambios pendientes."}</p></div></div>
+        ${pend.length ? `<div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Cambio</th><th>Documento</th><th class="der">Acción</th></tr></thead>
+          <tbody>${pend.map(filaPend).join("")}</tbody></table></div>`
+          : `<div class="vacio"><b>Todo al día</b><span>Aparecen aquí en cuanto alguien pide un cambio en el kiosco.</span></div>`}
+      </section>
+      ${hechas.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>Resueltas en los últimos 30 días</h2><p>El empleado ve el resultado en el kiosco, en "Te escuchamos".</p></div></div>
+        <div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Cambio</th><th>Resultado</th><th>Cuándo</th></tr></thead>
+          <tbody>${hechas.map(filaHecha).join("")}</tbody></table></div>
+      </section>` : ""}`;
+    if (st.datoRechazo) $("#dato-motivo")?.focus();
+    $("#main").onclick = async ev => {
+      let b;
+      if ((b = ev.target.closest("[data-rechazo]"))) { st.datoRechazo = +b.dataset.rechazo; return pintar(); }
+      if (ev.target.closest("[data-cancelar-rechazo]")) { st.datoRechazo = null; return pintar(); }
+      const val = ev.target.closest("[data-validar]"), rec = ev.target.closest("[data-rechazar]");
+      if (!val && !rec) return;
+      const id = +(val || rec).dataset[val ? "validar" : "rechazar"], motivo = rec ? $("#dato-motivo").value.trim() : null;
+      if (rec && !motivo) { $("#dato-motivo").focus(); return toast("Escribe el motivo; la persona lo verá en el kiosco."); }
+      (val || rec).disabled = true;
+      try {
+        await api(`datos/${id}/${val ? "validar" : "rechazar"}`, { metodo: "POST", datos: rec ? { motivo } : {} });
+        st.datoRechazo = null; await cargarDatosP();
+        toast(val ? "Validado. En el kiosco ya aparece como validado." : "Rechazado. La persona verá el motivo en el kiosco.");
+      } catch (e) { toast(e.message); }
+      pintar();
+    };
+  };
+
+  // Gafetes y accesos (cliente, dic. 2026): el empleado reporta en el kiosco que perdió su gafete o su tarjeta de acceso;
+  // RH hace la solicitud de pago y la marca aquí; cuando la persona paga en Laborales, marca que ya se pagó y pasa a
+  // caseta, que avisa en el kiosco que está listo y lo entrega.
+  async function cargarGafetes() {
+    try { st.gafetes = await api("gafetes"); st.gafetesError = null; }
+    catch (e) { st.gafetes = st.gafetes || { reportes: [] }; st.gafetesError = e.message; }
+  }
+  if (ES_SUPER || PANEL.secciones.includes("gafetes")) cargarGafetes().then(pintarNav);
+  const GAFETE_RH = { pendiente: "Por solicitar pago", pago_solicitado: "Esperando el pago", pagado: "Caseta lo prepara", listo: "Listo en caseta", entregado: "Entregado" };
+  VISTAS.gafetes = () => {
+    if (!st.gafetes) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; cargarGafetes().then(() => st.ruta === "gafetes" && pintar()); return; }
+    const todos = st.gafetes.reportes, de = (...e) => todos.filter(r => e.includes(r.estado));
+    const pend = de("pendiente", "pago_solicitado"), caseta = de("pagado", "listo"), entregados = de("entregado").reverse();
+    const emp = r => `<b>${esc(r.empleado.nombre)}</b><span class="sub">No. ${esc(r.empleado.numero)}. ${txt(r.empleado.puesto)}</span>`;
+    const cuando = (iso, quien) => iso ? `${horaCarta(iso)}${quien ? `<span class="sub">${esc(quien)}</span>` : ""}` : "—";
+    const filaPend = r => `<tr><td class="num">${esc(r.folio)}<span class="sub">${horaCarta(r.reportado)}</span></td><td>${emp(r)}</td><td><b>${esc(r.que_nombre)}</b></td>
+        <td>${r.estado === "pendiente" ? chip([GAFETE_RH.pendiente, "pend"]) : `${chip([GAFETE_RH.pago_solicitado, "info"])}<span class="sub">Solicitud del ${horaCarta(r.rh_resuelto_en)}</span>`}</td>
+        <td class="der">${r.estado === "pendiente"
+          ? `<button class="boton mini" data-gaf="pago-solicitado" data-id="${r.id}">${ico("i-palomita")}Ya hice la solicitud de pago</button>`
+          : `<button class="boton mini" data-gaf="pagado" data-id="${r.id}">${ico("i-palomita")}Ya se pagó</button>`}</td></tr>`;
+    const filaCaseta = r => `<tr><td class="num">${esc(r.folio)}</td><td>${emp(r)}</td><td>${esc(r.que_nombre)}</td>
+        <td>${chip([GAFETE_RH[r.estado], r.estado === "listo" ? "ok" : "info"])}</td>
+        <td>${r.estado === "listo" ? cuando(r.listo_en, r.listo_quien) : cuando(r.pagado_en, r.pagado_quien)}</td></tr>`;
+    const filaEntregada = r => `<tr><td class="num">${esc(r.folio)}</td><td>${emp(r)}</td><td>${esc(r.que_nombre)}</td>
+        <td>${cuando(r.pagado_en, r.pagado_quien)}</td><td>${cuando(r.entregado_en, r.entregado_quien)}</td></tr>`;
+    $("#main").innerHTML = `
+      ${st.gafetesError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.gafetesError)}</span></div>` : ""}
+      <section class="tarjeta">
+        <div class="cab"><div><h2>Por atender</h2><p>${pend.length ? "Haz la solicitud de pago y márcala aquí. Cuando la persona pague en Laborales, marca que ya se pagó: pasa a caseta." : "No hay reportes pendientes."}</p></div></div>
+        ${pend.length ? `<div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Qué perdió</th><th>Paso</th><th class="der">Acción</th></tr></thead>
+          <tbody>${pend.map(filaPend).join("")}</tbody></table></div>`
+          : `<div class="vacio"><b>Todo al día</b><span>Aparecen aquí en cuanto alguien reporta en el kiosco que perdió su gafete o su tarjeta de acceso.</span></div>`}
+      </section>
+      ${caseta.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>En caseta</h2><p>Ya se pagaron. Caseta avisa en el kiosco cuando el nuevo está listo y marca cuando lo entrega.</p></div></div>
+        <div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Qué perdió</th><th>Estado</th><th>Desde</th></tr></thead>
+          <tbody>${caseta.map(filaCaseta).join("")}</tbody></table></div>
+      </section>` : ""}
+      ${entregados.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>Entregados en los últimos 30 días</h2><p>El empleado lo ve en el kiosco, en "Te escuchamos".</p></div></div>
+        <div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Qué perdió</th><th>Pagado</th><th>Entregado en caseta</th></tr></thead>
+          <tbody>${entregados.map(filaEntregada).join("")}</tbody></table></div>
+      </section>` : ""}`;
+    $("#main").onclick = async ev => {
+      const b = ev.target.closest("[data-gaf]");
+      if (!b) return;
+      b.disabled = true;
+      const pagado = b.dataset.gaf === "pagado";
+      try { await api(`gafetes/${b.dataset.id}/${b.dataset.gaf}`, { metodo: "POST" }); await cargarGafetes(); toast(pagado ? "Listo. Pasó a caseta; ellos avisan a la persona cuando esté listo." : "Listo. En el kiosco ya aparece como pago solicitado."); }
+      catch (e) { toast(e.message); }
+      pintar();
     };
   };
 
@@ -841,6 +982,46 @@
 
   // ================= Jefes y equipos =================
   // Solo lectura: la única diferencia entre empleados es si tienen gente a cargo (Clave Supervisor).
+  // Perfil caseta (cliente, dic. 2026): empleados que en el kiosco ven, además de lo suyo, el cuadro "Caseta" (solo consulta)
+  async function cargarCaseta() {
+    try { st.caseta = await api("caseta"); st.casetaError = null; }
+    catch (e) { st.caseta = st.caseta || { personal: [] }; st.casetaError = e.message; }
+  }
+  VISTAS.caseta = () => {
+    if (!st.caseta) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; cargarCaseta().then(() => st.ruta === "caseta" && pintar()); return; }
+    const lista = st.caseta.personal;
+    $("#main").innerHTML = `
+      ${st.casetaError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.casetaError)}</span></div>` : ""}
+      <section class="tarjeta">
+        <div class="cab"><div><h2>Personal de caseta</h2><p>Entran al kiosco con su número y NSS, como todos, y además ven el cuadro "Caseta": quién perdió su gafete o su tarjeta de acceso y, cuando Laborales marca que ya se pagó, avisan en el kiosco que el nuevo está listo y lo entregan.</p></div></div>
+        <form class="caseta-agregar" id="caseta-form">
+          <div class="campo"><label for="caseta-num">Número de empleado</label><input id="caseta-num" inputmode="numeric" maxlength="12" autocomplete="off" placeholder="Ejemplo: 164729"></div>
+          <button class="boton" type="submit">Dar perfil caseta</button>
+        </form>
+        ${lista.length ? `<div class="tabla-caja"><table>
+          <thead><tr><th>Empleado</th><th>Puesto</th><th>Desde</th><th class="der">Acción</th></tr></thead>
+          <tbody>${lista.map(p => `<tr><td><b>${esc(p.nombre)}</b><span class="sub">No. ${esc(p.numero)}${p.activo ? "" : ". Ya no viene en la plantilla"}</span></td><td>${txt(p.puesto)}</td>
+            <td>${horaCarta(p.asignado)}${p.asignado_por ? `<span class="sub">${esc(p.asignado_por)}</span>` : ""}</td>
+            <td class="der"><button class="boton claro mini" data-quitar-caseta="${p.id}">Quitar</button></td></tr>`).join("")}</tbody></table></div>`
+          : `<div class="vacio"><b>Nadie tiene el perfil caseta</b><span>Escribe el número de empleado de quien atiende la caseta.</span></div>`}
+      </section>`;
+    $("#caseta-form").onsubmit = async ev => {
+      ev.preventDefault();
+      const numero = $("#caseta-num").value.trim();
+      if (!/^\d{1,12}$/.test(numero)) { $("#caseta-num").focus(); return toast("Escribe el número de empleado."); }
+      try { await api("caseta", { metodo: "POST", datos: { numero } }); await cargarCaseta(); toast("Listo. La próxima vez que entre al kiosco verá el cuadro Caseta."); pintar(); }
+      catch (e) { toast(e.message); }
+    };
+    $("#main").onclick = async ev => {
+      const b = ev.target.closest("[data-quitar-caseta]");
+      if (!b) return;
+      b.disabled = true;
+      try { await api(`caseta/${b.dataset.quitarCaseta}`, { metodo: "DELETE" }); await cargarCaseta(); toast("Listo. Ya no verá el cuadro Caseta."); }
+      catch (e) { toast(e.message); }
+      pintar();
+    };
+  };
+
   VISTAS.equipos = async () => {
     $("#main").innerHTML = `<section class="tarjeta"><div class="vacio"><span>Cargando…</span></div></section>`;
     let d;
@@ -848,7 +1029,7 @@
     if (st.ruta !== "equipos") return;
     $("#main").innerHTML = `
       <div class="rejilla r-4">
-        <div class="tarjeta dato clave"><span class="etq">Con gente a cargo</span><span class="valor num">${miles(d.con_gente)}</span><span class="nota">Autorizan las vacaciones de su equipo en el kiosco</span></div>
+        <div class="tarjeta dato clave"><span class="etq">Con gente a cargo</span><span class="valor num">${miles(d.con_gente)}</span><span class="nota">Aprueban las vacaciones de su equipo en el kiosco</span></div>
         <div class="tarjeta dato"><span class="etq">Sin gente a cargo</span><span class="valor num">${miles(d.sin_gente)}</span><span class="nota">De ${miles(d.total)} en la plantilla</span></div>
         <div class="tarjeta dato"><span class="etq">Sin Clave Supervisor</span><span class="valor num">${miles(d.sin_supervisor)}</span><span class="nota">Sus vacaciones van directo a RH</span></div>
         <div class="tarjeta dato"><span class="etq">Supervisor no encontrado</span><span class="valor num">${miles(d.supervisor_no_encontrado)}</span><span class="nota ${d.supervisor_no_encontrado ? "alerta" : ""}">Su clave no es de nadie en la plantilla</span></div>

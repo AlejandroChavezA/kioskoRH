@@ -51,9 +51,20 @@ class CartasTest extends TestCase
         $lista = $this->actingAs($rh)->getJson('/admin/api/cartas')->assertOk()->json('cartas');
         $this->assertSame(['CAR-00001', 'CAR-00002'], array_column($lista, 'folio'));
         $ids = array_column($lista, 'id');
-        $this->get('/admin/cartas/imprimir?ids='.implode(',', $ids))->assertOk()
-            ->assertSee('Empleado Prueba')->assertSee('Constancia con salario')->assertSee('Constancia laboral')
-            ->assertSee('para su trámite de VISA')->assertSee('para su trámite ante Fonacot');
+        // el texto de la "Constancia Normal" del cliente; la de salario agrega el renglón que escribe RH
+        config(['kiosko.cartas.empresa' => 'Empresa de Prueba, S.A. de C.V.', 'kiosko.cartas.domicilio' => 'Calle de Prueba 123', 'kiosko.cartas.registro_imss' => 'X000', 'kiosko.cartas.infonavit' => null, 'kiosko.cartas.rfc' => 'XAXX010101000']);
+        $this->travelTo('2026-12-14 10:00');
+        $hoja = $this->get('/admin/cartas/imprimir?ids='.implode(',', $ids))->assertOk()
+            ->assertSee('Chihuahua, Chih., 14 de Diciembre del 2026')->assertSee('A QUIEN CORRESPONDA:')
+            ->assertSee('la siguiente persona es empleada de Empresa de Prueba, S.A. de C.V.,')
+            ->assertSeeInOrder(['NOMBRE:', 'EMPLEADO PRUEBA', 'POSICIÓN:', 'FECHA DE ANTIGÜEDAD:', '01-ENE-2020', 'NO. IMSS:', '11111111111', 'RFC:', 'HORARIO DE TRABAJO:', 'PRIMER TURNO', 'DESCANSO:', 'SÁBADO Y DOMINGO'])
+            ->assertSee('Las cartas con salario salen con el espacio en blanco')
+            ->assertSeeInOrder(['EMPRESA DE PRUEBA, S.A. DE C.V.', 'Calle de Prueba 123', 'Reg. IMSS X000', 'RFC XAXX010101000'])
+            ->assertDontSee('INFONAVIT')
+            ->getContent();
+        $this->assertSame(1, substr_count($hoja, 'SALARIO:</dt>'), 'solo la carta con salario lleva el renglón');
+        $this->assertSame(1, substr_count($hoja, 'class="llenar salario"'), 'el salario va en blanco: lo escribe RH');
+        $this->assertSame(2, substr_count($hoja, '<section class="hoja">'));
 
         // al confirmar que salieron bien, quedan impresas y el empleado las ve listas para recoger
         $this->postJson('/admin/api/cartas/impresas', ['ids' => $ids])->assertOk()->assertJson(['impresas' => 2]);
@@ -76,7 +87,8 @@ class CartasTest extends TestCase
         $id = SolicitudCarta::value('id');
 
         $this->actingAs($this->rh())->get("/admin/cartas/imprimir?ids={$id}")->assertOk()
-            ->assertSee('Constancia de vacaciones para guardería')->assertSee('2do turno, de lunes a viernes, en horario de 15:30 a 24:00');
+            ->assertSee('SEGUNDO TURNO')->assertSee('Su horario es de 15:30 a 24:00.')->assertSee('Disfrutará de su periodo de vacaciones del')
+            ->assertDontSee('SALARIO:</dt>', false);
     }
 
     public function test_cada_quien_ve_solo_sus_cartas_y_sin_permiso_no_se_imprimen(): void
