@@ -3,6 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Http\Controllers\Admin\VacacionController;
+use App\Models\PermisoEspecial;
 use App\Models\ReporteGafete;
 use App\Models\SolicitudCarta;
 use App\Models\SolicitudDato;
@@ -133,6 +134,7 @@ class ConstruirDemo extends Command
                 'saldos' => ['columnas' => $saldosConfig['columnas'], 'obligatorias' => $saldosConfig['obligatorias'], 'encabezados' => $saldosConfig['encabezados']],
             ],
             'datos' => ['datos' => SolicitudDato::DATOS, 'para_empleado' => SolicitudDato::PARA_EMPLEADO],
+            'especiales' => ['tipos' => PermisoEspecial::TIPOS, 'familiares' => PermisoEspecial::FAMILIARES],
             'gafetes' => ['que' => ReporteGafete::QUE, 'para_empleado' => ReporteGafete::PARA_EMPLEADO],
             // números de quien tiene el perfil caseta (555555)
             'caseta' => array_map(fn ($d) => str_repeat($d, 6), UsuarioPruebaSeeder::CASETA),

@@ -86,7 +86,7 @@
     vacaciones: ["Vacaciones", "Reporte de vacaciones y permisos sin goce. Los aprueba el jefe directo en el kiosco"],
     reportes: ["Reportes", "Lo que los empleados mandaron desde el kiosco"],
     cartas: ["Cartas por imprimir", "Las que piden en el kiosco se juntan aquí; imprímelas de una vez"],
-    datos: ["Datos personales", "Cambios de domicilio, teléfono e hijos pedidos en el kiosco. Valídalos cuando la persona traiga su documento"],
+    datos: ["Datos personales", "Cambios de domicilio, teléfono e hijos pedidos en el kiosco, y actas de permisos por matrimonio o fallecimiento"],
     gafetes: ["Gafetes y accesos", "Gafetes y tarjetas de acceso perdidos, reportados en el kiosco: solicitud de pago, pago en Laborales y entrega en caseta"],
     comunicados: ["Comunicados", "Avisos de la cinta de los kioscos"],
     evaluaciones: ["Evaluaciones de desempeño", "Las llenan los jefes en el kiosco; el empleado la confirma y aquí se imprime para firmar"],
@@ -232,7 +232,7 @@
 
   // ================= Navegación =================
   function pintarNav() {
-    const cuentas = { vacaciones: pendVac(), reportes: TICKETS.filter(t => t.e === "nuevo").length, cartas: pendCartas(), datos: (st.datosP?.solicitudes || []).filter(s => s.estado === "pendiente").length, gafetes: (st.gafetes?.reportes || []).filter(r => r.estado === "pendiente" || r.estado === "pago_solicitado").length };
+    const cuentas = { vacaciones: pendVac(), reportes: TICKETS.filter(t => t.e === "nuevo").length, cartas: pendCartas(), datos: (st.datosP?.solicitudes || []).filter(s => s.estado === "pendiente").length + (st.datosP?.actas || []).filter(p => !p.documento_recibido).length, gafetes: (st.gafetes?.reportes || []).filter(r => r.estado === "pendiente" || r.estado === "pago_solicitado").length };
     $("#nav").innerHTML = GRUPOS.map(([titulo, items]) => `<div class="nav-titulo">${titulo}</div>` +
       items.map(([r, n, i]) => `<button class="nav-btn ${st.ruta === r ? "on" : ""}" data-ruta="${r}">${ico(i)}${n}${cuentas[r] ? `<span class="cuenta num">${cuentas[r]}</span>` : ""}</button>`).join("")).join("");
     $("#yo-nom").textContent = PANEL.nombre;
@@ -528,6 +528,13 @@
     const filaHecha = s => `<tr><td class="num">${esc(s.folio)}</td><td>${emp(s)}</td><td>${esc(s.dato_nombre)}: ${valor(s, s.valor_nuevo)}</td>
         <td>${chip(s.estado === "validada" ? ["Validado", "ok"] : ["Rechazado", "no"])}${s.rh_motivo ? `<span class="sub">${esc(s.rh_motivo)}</span>` : ""}</td>
         <td>${horaCarta(s.rh_resuelto_en)}<span class="sub">${txt(s.rh_quien)}</span></td></tr>`;
+    // actas de permisos por matrimonio o fallecimiento ya aprobados por el jefe: RH marca cuando se la llevan
+    const actas = st.datosP.actas || [], faltan = actas.filter(p => !p.documento_recibido), recibidas = actas.filter(p => p.documento_recibido);
+    const dias = p => p.fechas.length === 1 ? fechaCorta(p.fechas[0]) : `${fechaCorta(p.fechas[0])} al ${fechaCorta(p.fechas.at(-1))}`;
+    const filaActa = p => `<tr><td class="num">${esc(p.folio)}</td><td>${emp(p)}</td>
+        <td><b>${esc(p.tipo_nombre)}</b><span class="sub">${dias(p)}${p.familiar ? `. ${esc(p.familiar)}` : ""}</span><span class="sub">Aprobó: ${txt(p.jefe)}</span></td>
+        <td>${doc(p)}</td>
+        <td class="der">${p.documento_recibido ? `${chip(["Recibida", "ok"])}<span class="sub">${horaCarta(p.recibida)}. ${txt(p.rh_quien)}</span>` : `<button class="boton mini" data-acta="${p.id}">${ico("i-palomita")}Trajo su acta</button>`}</td></tr>`;
     $("#main").innerHTML = `
       ${st.datosPError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.datosPError)}</span></div>` : ""}
       <section class="tarjeta">
@@ -537,6 +544,12 @@
           <tbody>${pend.map(filaPend).join("")}</tbody></table></div>`
           : `<div class="vacio"><b>Todo al día</b><span>Aparecen aquí en cuanto alguien pide un cambio en el kiosco.</span></div>`}
       </section>
+      ${actas.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>Actas de permisos especiales</h2><p>${faltan.length ? `${faltan.length} por recibir. ` : ""}Permisos por matrimonio o fallecimiento que ya aprobó su jefe. Márcala cuando la persona la traiga.</p></div></div>
+        <div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Permiso</th><th>Acta</th><th class="der">Acción</th></tr></thead>
+          <tbody>${[...faltan, ...recibidas].map(filaActa).join("")}</tbody></table></div>
+      </section>` : ""}
       ${hechas.length ? `<section class="tarjeta">
         <div class="cab"><div><h2>Resueltas en los últimos 30 días</h2><p>El empleado ve el resultado en el kiosco, en "Te escuchamos".</p></div></div>
         <div class="tabla-caja"><table>
@@ -548,6 +561,12 @@
       let b;
       if ((b = ev.target.closest("[data-rechazo]"))) { st.datoRechazo = +b.dataset.rechazo; return pintar(); }
       if (ev.target.closest("[data-cancelar-rechazo]")) { st.datoRechazo = null; return pintar(); }
+      if ((b = ev.target.closest("[data-acta]"))) {
+        b.disabled = true;
+        try { await api(`datos/permisos/${b.dataset.acta}/acta`, { metodo: "POST" }); await cargarDatosP(); toast("Acta recibida. Al empleado ya no le sale el recordatorio."); }
+        catch (e) { toast(e.message); }
+        return pintar();
+      }
       const val = ev.target.closest("[data-validar]"), rec = ev.target.closest("[data-rechazar]");
       if (!val && !rec) return;
       const id = +(val || rec).dataset[val ? "validar" : "rechazar"], motivo = rec ? $("#dato-motivo").value.trim() : null;

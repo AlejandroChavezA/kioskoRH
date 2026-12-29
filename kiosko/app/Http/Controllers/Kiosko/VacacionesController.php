@@ -7,6 +7,7 @@ use App\Models\Bitacora;
 use App\Models\Empleado;
 use App\Models\SolicitudVacaciones;
 use App\Services\Equipos;
+use App\Services\PermisosEspeciales;
 use App\Services\Vacaciones;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
@@ -140,6 +141,9 @@ class VacacionesController extends Controller
             ->first(fn (SolicitudVacaciones $o) => array_intersect($o->diasPedidos(), $cuenta['fechas']) !== []);
         if ($empalme) {
             return $this->error("Ya tienes una solicitud en esas fechas (folio {$empalme->folio}).");
+        }
+        if ($especial = PermisosEspeciales::enFechas($e, $cuenta['fechas'])) {
+            return $this->error("Ya tienes un permiso en esas fechas (folio {$especial->folio}).");
         }
 
         $jefe = $this->vacaciones->jefeDe($e);

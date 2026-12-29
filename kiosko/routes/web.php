@@ -18,6 +18,7 @@ use App\Http\Controllers\Kiosko\DatosController;
 use App\Http\Controllers\Kiosko\EvaluacionesController;
 use App\Http\Controllers\Kiosko\GafetesController;
 use App\Http\Controllers\Kiosko\PermisosController;
+use App\Http\Controllers\Kiosko\PermisosEspecialesController;
 use App\Http\Controllers\Kiosko\PrenominaController;
 use App\Http\Controllers\Kiosko\SesionController;
 use App\Http\Controllers\Kiosko\VacacionesController;
@@ -71,7 +72,14 @@ Route::prefix('kiosko/api')->name('kiosko.api.')->group(function () {
         Route::get('permisos', [PermisosController::class, 'index'])->name('permisos');
         Route::post('permisos', [PermisosController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('permisos.crear');
 
+        // permisos especiales: matrimonio y fallecimiento; los aprueba el jefe directo y el acta va a RH
+        Route::get('especiales', [PermisosEspecialesController::class, 'index'])->name('especiales');
+        Route::post('especiales', [PermisosEspecialesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('especiales.crear');
+
         // jefe directo: solicitudes de su equipo
+        Route::get('equipo/especiales', [PermisosEspecialesController::class, 'equipo'])->name('equipo.especiales');
+        Route::post('equipo/especiales/{permiso}/autorizar', [PermisosEspecialesController::class, 'autorizar'])->name('equipo.especiales.autorizar');
+        Route::post('equipo/especiales/{permiso}/rechazar', [PermisosEspecialesController::class, 'rechazar'])->name('equipo.especiales.rechazar');
         Route::get('equipo/permisos', [PermisosController::class, 'equipo'])->name('equipo.permisos');
         Route::post('equipo/permisos/{permiso}/autorizar', [PermisosController::class, 'autorizar'])->name('equipo.permisos.autorizar');
         Route::post('equipo/permisos/{permiso}/rechazar', [PermisosController::class, 'rechazar'])->name('equipo.permisos.rechazar');
@@ -122,6 +130,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
             Route::get('datos', [DatoController::class, 'index'])->name('datos');
             Route::post('datos/{solicitud}/validar', [DatoController::class, 'validar'])->name('datos.validar');
             Route::post('datos/{solicitud}/rechazar', [DatoController::class, 'rechazar'])->name('datos.rechazar');
+            Route::post('datos/permisos/{permiso}/acta', [DatoController::class, 'acta'])->name('datos.acta');
         });
 
         Route::middleware('permiso:gafetes')->group(function () {

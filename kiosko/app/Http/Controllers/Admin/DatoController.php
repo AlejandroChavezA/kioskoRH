@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bitacora;
+use App\Models\PermisoEspecial;
 use App\Models\SolicitudDato;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -21,7 +22,18 @@ class DatoController extends Controller
             ->where(fn ($q) => $q->where('estado', SolicitudDato::PENDIENTE)->orWhere('rh_resuelto_en', '>=', now()->subDays(30)))
             ->orderBy('id')->limit(500)->get();
 
+        // actas de matrimonio o defunción de los permisos ya aprobados por el jefe
+        $actas = PermisoEspecial::with(['empleado', 'jefe', 'rh'])->where('estado', PermisoEspecial::APROBADO)
+            ->where(fn ($q) => $q->whereNull('documento_recibido_en')->orWhere('documento_recibido_en', '>=', now()->subDays(30)))
+            ->orderBy('limite')->limit(500)->get();
+
         return response()->json([
+            'actas' => $actas->map(fn (PermisoEspecial $p) => $p->datos() + [
+                'vencida' => $p->vencida(),
+                'empleado' => ['numero' => $p->empleado->numero_nomina, 'nombre' => $p->empleado->nombre, 'puesto' => $p->empleado->puesto],
+                'recibida' => $p->documento_recibido_en?->toIso8601String(),
+                'rh_quien' => $p->rh?->name,
+            ])->values(),
             'datos' => array_map(fn ($d) => $d['nombre'], SolicitudDato::DATOS),
             'solicitudes' => $todas->map(fn (SolicitudDato $s) => [
                 'id' => $s->id,
@@ -63,6 +75,18 @@ class DatoController extends Controller
         }
         $solicitud->forceFill(['estado' => SolicitudDato::RECHAZADA, 'rh_user_id' => $request->user()->id, 'rh_resuelto_en' => now(), 'rh_motivo' => $datos['motivo']])->save();
         Bitacora::registrar('accion', 'Rechazó un cambio de datos personales', "{$solicitud->folio}: {$datos['motivo']}", $solicitud->empleado_id, $request->user()->id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** La persona trajo el acta de su permiso por matrimonio o fallecimiento */
+    public function acta(Request $request, PermisoEspecial $permiso): JsonResponse
+    {
+        if (! $permiso->faltaDocumento()) {
+            return response()->json(['message' => 'Esa acta ya se recibió o el permiso no está aprobado.'], 409);
+        }
+        $permiso->forceFill(['documento_recibido_en' => now(), 'rh_user_id' => $request->user()->id])->save();
+        Bitacora::registrar('accion', 'Recibió el acta de un permiso especial', "{$permiso->folio}: {$permiso->documento}, empleado {$permiso->empleado->numero_nomina}", $permiso->empleado_id, $request->user()->id);
 
         return response()->json(['ok' => true]);
     }

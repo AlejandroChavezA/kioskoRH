@@ -79,6 +79,14 @@ return [
         'max_dias' => 10,
     ],
 
+    // Permisos especiales (cliente, dic. 2026). SUPUESTO por confirmar con RH: un día y solo familia directa; la ley
+    // federal no los fija. `dias`: días de trabajo seguidos desde el que elige; `atras` y `adelante`: qué días puede
+    // elegir, contados desde hoy; `dias_documento`: días hábiles para llevar el acta a RH, desde el último día del permiso.
+    'permisos_especiales' => [
+        'matrimonio' => ['dias' => (int) env('KIOSKO_MATRIMONIO_DIAS', 1), 'atras' => 0, 'adelante' => 60, 'documento' => 'acta de matrimonio', 'dias_documento' => 3],
+        'fallecimiento' => ['dias' => (int) env('KIOSKO_FALLECIMIENTO_DIAS', 1), 'atras' => 7, 'adelante' => 14, 'documento' => 'acta de defunción', 'dias_documento' => 10],
+    ],
+
     // Perfil caseta: ve los gafetes perdidos que siguen en trámite y, por cuántos días, los ya entregados
     'caseta' => [
         'dias_entregados' => (int) env('KIOSKO_CASETA_DIAS_ENTREGADOS', 15),

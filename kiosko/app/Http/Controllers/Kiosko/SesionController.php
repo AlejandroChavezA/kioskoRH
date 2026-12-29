@@ -7,6 +7,7 @@ use App\Models\AccesoKiosco;
 use App\Models\Bitacora;
 use App\Models\Empleado;
 use App\Models\EvaluacionDesempeno;
+use App\Models\PermisoEspecial;
 use App\Models\PermisoHoras;
 use App\Models\PersonalCaseta;
 use App\Models\ReporteGafete;
@@ -130,12 +131,13 @@ class SesionController extends Controller
             // quien tiene gente a cargo ve "Solicitudes de mi equipo"
             'a_cargo' => app(Equipos::class)->aCargoDe($e),
             'por_autorizar' => SolicitudVacaciones::where('jefe_empleado_id', $e->id)->where('estado', SolicitudVacaciones::CON_JEFE)->count()
-                + PermisoHoras::where('jefe_empleado_id', $e->id)->where('estado', PermisoHoras::CON_JEFE)->count(),
+                + PermisoHoras::where('jefe_empleado_id', $e->id)->where('estado', PermisoHoras::CON_JEFE)->count()
+                + PermisoEspecial::where('jefe_empleado_id', $e->id)->where('estado', PermisoEspecial::CON_JEFE)->count(),
             // evaluación de desempeño: la propia y, para jefes, cuántas le faltan
             'evaluacion' => $this->miEvaluacion($e),
             'por_evaluar' => $this->porEvaluar($e),
-            // cambios de datos personales cuyo documento no ha llevado a RH: aviso al entrar y tarjeta en el Inicio
-            'documentos_pendientes' => DatosController::documentosPorEntregar($e),
+            // documentos que no ha llevado a RH (cambios de datos y actas de permisos especiales): aviso al entrar
+            'documentos_pendientes' => [...DatosController::documentosPorEntregar($e), ...PermisoEspecial::documentosPorEntregar($e)],
             // perfil caseta: ve, solo para consultar, los gafetes perdidos
             'caseta' => $caseta = PersonalCaseta::es($e),
             // caseta: cuántos ya se pagaron y falta avisar que están listos (insignia del cuadro)

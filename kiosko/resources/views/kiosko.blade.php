@@ -227,7 +227,7 @@
     <span class="aviso-docs-ic"><svg><use href="#i-doc"/></svg></span>
     <h2 id="aviso-docs-t">No has llevado los documentos a RH</h2>
     <div id="aviso-docs-lista"></div>
-    <p>Si no los llevas, no se puede actualizar tu información.</p>
+    <p id="aviso-docs-nota">Si no los llevas, no se puede actualizar tu información.</p>
     <button class="boton" id="aviso-docs-ok">Entendido</button>
   </div>
 </div>

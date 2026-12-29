@@ -173,6 +173,8 @@
   function avisoDocumentos(docs) {
     if (!docs.length) return;
     $("#aviso-docs-lista").innerHTML = docs.map(d => `<div class="renglon${d.vencida ? " vencido" : ""}"><span>${t(d.dato_nombre)}</span><b>Lleva ${docTxt(d)}</b><small>${plazoDoc(d)}</small></div>`).join("");
+    // actas de un permiso (matrimonio, fallecimiento) o documentos de un cambio de datos
+    $("#aviso-docs-nota").textContent = docs.every(d => d.permiso) ? "RH los necesita para registrar tu permiso." : "Si no los llevas, no se puede actualizar tu información.";
     $("#aviso-docs").hidden = false; $("#aviso-docs-ok").focus();
   }
   $("#aviso-docs-ok").addEventListener("click", () => {
@@ -220,7 +222,7 @@
     st.cancelarSol = null; st.dias = []; st.ini = st.fin = null; st.vStep = "elegir"; st.vTipo = "vacaciones"; st.vModo = "vacaciones"; st.firma = ""; st.vac = null; st.eq = null; st.eqAccion = null; st.enviada = null;
     st.misCartas = null; st.cartaSel = null; st.cartaEnviada = null; st.pre = null; st.datosP = null; st.gafetes = null; st.caseta = null; // lo de quien sigue no debe ver nada del anterior
     st.privadoOk = false; st.evEq = null; st.ev = null; st.evListo = null; st.evMia = null; clearTimeout(evGuardaT);
-    $("#aviso-docs").hidden = true; $("#aviso-gafete").hidden = true; listoPendiente = null; st.casetaAccion = null; st.permiso = null; st.ph = null; st.phDatos = null;
+    $("#aviso-docs").hidden = true; $("#aviso-gafete").hidden = true; listoPendiente = null; st.casetaAccion = null; st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null;
     armarPaginas();
     location.hash = "#login"; if (msg) aviso(msg);
   }
@@ -1239,17 +1241,17 @@
     .sort((a, b) => p.tipo === "llegar_tarde" ? a.minutos - b.minutos : b.minutos - a.minutos);
   // calendario del permiso: el mismo componente de Vacaciones (calendarioMes). Solo se tocan los días que manda el servidor;
   // los demás se pintan como en Vacaciones (festivo, descanso o gris).
-  function calPh(p, dias) {
-    const opc = Object.fromEntries(dias.map(x => [x.fecha, x]));
+  function calPh(p, dias, nombres = PASOS_PH) {
+    const opc = Object.fromEntries(dias.map(x => [x.fecha, x])), elegidas = opc[p.fecha]?.fechas || [p.fecha];
     const mesDe = d => new Date(d.getFullYear(), d.getMonth(), 1);
-    const min = mesDe(HOY), max = mesDe(dia(dias[dias.length - 1].fecha));
-    p.mes ||= mesDe(dia(p.fecha || dias.find(x => !x.ocupado)?.fecha || dias[0].fecha));
+    const primero = dia(dias[0].fecha), min = mesDe(primero < HOY ? primero : HOY), max = mesDe(dia(dias[dias.length - 1].fecha));
+    p.mes ||= mesDe(dia(p.fecha || dias.find(x => !x.ocupado && x.fecha >= clave(HOY))?.fecha || dias[0].fecha));
     const celda = d => {
       const k = clave(d), o = opc[k], cls = [];
       let etiqueta = "";
       if (o?.ocupado) { cls.push("pedido", "proceso"); etiqueta = "Ya lo pediste"; }
-      else if (o) { if (p.fecha === k) cls.push("extremo"); }
-      else {
+      else if (elegidas.includes(k)) cls.push("extremo");
+      else if (!o) {
         const tipo = st.vac ? tipoDia(d) : "pasado";
         if (tipo === "festivo") { cls.push("festivo"); etiqueta = FESTIVOS[k]; }
         else if (tipo === "descanso" && k >= clave(HOY)) { cls.push("descanso"); etiqueta = "descanso"; }
@@ -1262,7 +1264,7 @@
     const leyenda = `<span><i class="l-sel"></i>Tu selección</span>
       ${dias.some(x => x.ocupado && enMes(x.fecha)) ? '<span><i class="l-proc"></i>Ya lo pediste</span>' : ""}
       ${st.vac && Object.keys(FESTIVOS).some(f => enMes(f) && f >= clave(HOY)) ? '<span><i class="l-fest"></i>Festivo</span>' : ""}`;
-    return calendarioMes({ mes: p.mes, min, max, celda, arriba: pasos(p.paso, PASOS_PH), leyenda });
+    return calendarioMes({ mes: p.mes, min, max, celda, arriba: pasos(p.paso, nombres), leyenda });
   }
   // ventana de la hora, con ruedas que se deslizan como las del iPhone: horas y minutos. Sin horario conocido (solo
   // se elige cuánto tiempo) es una sola rueda con la duración.
@@ -1404,12 +1406,93 @@
     const der = `<h2 class="sub">Tus permisos</h2>${mios.length ? `<div class="filas">${mios.map(filaPermiso).join("")}</div>` : `<p class="nota-saldo">Aquí verás tus permisos y si tu jefe ya los aprobó.</p>`}`;
     v.innerHTML = `<div class="dos ancho-der"><section class="panel panel-pad ph-izq">${izq}</section><section class="panel panel-pad">${der}</section></div>`;
   }
+  // Matrimonio y fallecimiento (cliente, dic. 2026): se elige el día en el mismo calendario, lo aprueba su jefe y el acta
+  // se lleva a RH. Los días que da cada uno salen de la configuración (/kiosko/api/especiales).
+  const ESPECIALES = ["matrimonio", "fallecimiento"];
+  const PASOS_PE = ["Día", "Confirmar"];
+  st.peDatos = null;
+  function cargarPe() {
+    api("especiales").then(d => { st.peDatos = d; })
+      .catch(e => { if (e.status === 401) { st.logged = false; return salir(e.message); } st.peDatos = { error: e.message }; })
+      .finally(() => { if (location.hash === "#permisos") pPermisos($("#v-gen")); });
+  }
+  const fechasPe = f => f.length === 1 ? diaLargo(f[0]) : `${diaLargo(f[0])} al ${diaLargo(f[f.length - 1])} (${nDias(f.length)})`;
+  const filaEspecial = r => `<div class="ticket dato-sol"><div class="fila"><span class="txt"><b>${t(r.tipo_nombre)}: ${textoDias(r.fechas)}</b>
+    <span>${t(r.folio)}. ${r.estado === "rechazado" ? `Motivo: ${t(r.jefe_motivo || "")}` : r.estado === "con_jefe" ? `Pídele a ${t(r.jefe || "tu jefe")} que lo apruebe en el kiosco.` : r.documento_recibido ? "RH ya recibió tu acta." : `Lleva tu ${t(r.documento)} a RH a más tardar el ${diaLargo(r.limite)}.`}</span></span>
+    <span class="estado ${PH_CLS[r.estado] || "espera"}">${t(r.estado_nombre)}</span></div></div>`;
+  function pEspecial(v) {
+    const p = st.ph, d = st.peDatos, sel = PERMISOS_ESPECIALES.find(x => x.id === p.tipo), nombre = sel.n, falle = p.tipo === "fallecimiento";
+    const regresar = `<button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button>`;
+    if (p.creado) {
+      const c = p.creado, porVenir = c.fechas[0] >= clave(new Date());
+      v.innerHTML = `<section class="panel listo creada pe-listo anim">
+          <span class="folio-esquina">Folio <b class="num">${t(c.folio)}</b></span>
+          <span class="creada-ic">${ico("i-reloj")}</span>
+          <h2>Tu permiso está creado</h2>
+          <div class="creada-aviso">
+            <b class="ca-titulo">Pero todavía no está aprobado</b>
+            <p class="creada-paso">Ve con tu supervisor, <b>${t(c.jefe)}</b>, y pídele que lo apruebe en el kiosco.</p>
+            ${porVenir && !falle ? `<p class="ca-nota">Mientras no lo apruebe, ${c.dias === 1 ? "ese día tienes" : "esos días tienes"} que venir a trabajar.</p>` : ""}
+          </div>
+          <p class="creada-dato">${nombre}: ${fechasPe(c.fechas)}. Lleva tu <b>${t(c.documento)}</b> a RH a más tardar el ${diaLargo(c.limite)}.</p>
+          <div class="acciones">
+            <button class="boton" data-ir="inicio">${ico("i-casa")}Volver al inicio</button>
+            <button class="boton claro" data-volver-permisos>${ico("i-lista")}Otro permiso</button>
+          </div>
+        </section>`;
+      return;
+    }
+    const mios = d?.permisos || [], cfg = d?.tipos?.[p.tipo], opc = d?.opciones?.[p.tipo] || [];
+    const vacio = `<p class="saldo-nota">Aquí verás tus permisos y si tu jefe ya los aprobó.</p>`;
+    if (d && !d.error && d.jefe && p.paso === 1 && opc.length) {
+      v.innerHTML = `<div class="vista-cal">
+          ${calPh(p, opc, PASOS_PE)}
+          <aside class="panel lado" aria-label="Tus permisos">
+            <div>
+              <h3>${nombre}</h3>
+              <p class="saldo-nota">${falle ? "Sentimos mucho tu pérdida. " : ""}Tienes <b>${nDias(cfg.dias)}</b>${falle ? " por un familiar directo" : ""}. ${cfg.dias === 1 ? "Toca el día en el calendario" : "Toca el primer día en el calendario"}. No usa tus vacaciones.</p>
+            </div>
+            <div class="tus-sol">
+              <div class="tus-cab"><h3>Tus permisos</h3></div>
+              ${mios.length ? mios.map(filaEspecial).join("") : vacio}
+            </div>
+            <div class="empuje">${regresar}</div>
+          </aside>
+        </div>`;
+      return;
+    }
+    let izq;
+    if (!d) izq = `<p class="pre-vacio">Cargando…</p>`;
+    else if (d.error) izq = `<div class="eleccion error"><span class="grande">${t(d.error)}</span></div><div class="acciones-fila">${regresar}</div>`;
+    else if (!d.jefe) izq = `<h2 class="sub">${nombre}</h2>
+        <div class="eleccion falta"><span class="grande">No encontramos a tu jefe en la plantilla.</span><span class="chico">Pide este permiso en RH.</span></div>
+        <div class="acciones-fila">${regresar}</div>`;
+    else if (p.paso === 1) izq = `<h2 class="sub">${nombre}</h2><div class="eleccion"><span class="grande">No hay días que puedas elegir por ahora.</span></div><div class="acciones-fila">${regresar}</div>`;
+    else {
+      const fechas = opc.find(x => x.fecha === p.fecha)?.fechas || [p.fecha];
+      izq = `${pasos(2, PASOS_PE)}
+        <h2 class="sub">Confirma tu permiso por ${nombre.toLowerCase()}</h2>
+        <div class="renglones">
+          <div class="renglon"><span>Cuándo</span><b>${fechasPe(fechas)}</b></div>
+          <div class="renglon"><span>Lo aprueba</span><b>${t(d.jefe)}</b></div>
+          <div class="renglon"><span>Llevas a RH</span><b>Tu ${t(cfg.documento)}<small>Tienes ${nDias(cfg.dias_documento)} hábiles después del permiso</small></b></div>
+        </div>
+        ${falle ? `<h3>¿Quién falleció?</h3>
+        <div class="chips ph-motivos">${d.familiares.map(m => `<button class="chip ${p.motivo === m ? "on" : ""}" data-ph-motivo="${t(m)}">${t(m)}</button>`).join("")}</div>` : ""}
+        <div class="acciones-fila">
+          <button class="boton claro" data-ph-paso="1">${ico("i-izq")}Atrás</button>
+          <button class="boton" id="pe-enviar" ${(!falle || p.motivo) && !p.enviando ? "" : "disabled"}>${p.enviando ? "Enviando…" : "Enviar a mi jefe"}</button>
+        </div>`;
+    }
+    v.innerHTML = `<div class="dos ancho-der"><section class="panel panel-pad ph-izq pe-izq">${izq}</section><section class="panel panel-pad"><h2 class="sub">Tus permisos</h2>${mios.length ? `<div class="filas">${mios.map(filaEspecial).join("")}</div>` : vacio}</section></div>`;
+  }
   function pPermisos(v) {
     v.onclick = async e => {
       const b = cerca(e, "[data-permiso]");
       if (b) {
         st.permiso = b.dataset.permiso;
         if (HORAS_TIPOS.includes(st.permiso)) { st.ph = { tipo: st.permiso, paso: 1 }; if (!st.phDatos || st.phDatos.error) { st.phDatos = null; cargarPh(); } }
+        else if (ESPECIALES.includes(st.permiso)) { st.ph = { tipo: st.permiso, paso: 1, especial: true }; st.peDatos = null; cargarPe(); }
       } else if (cerca(e, "[data-volver-permisos]")) { st.permiso = null; st.ph = null; }
       else if (st.ph) {
         const p = st.ph, f = cerca(e, "[data-ph-fecha]"), paso = cerca(e, "[data-ph-paso]"), mot = cerca(e, "[data-ph-motivo]"), mes = cerca(e, "[data-mes]");
@@ -1428,11 +1511,20 @@
             aviso(err.message); p.paso = 1; p.fecha = p.minutos = null;
           }
           p.enviando = false; st.phDatos = null; cargarPh();
+        } else if (cerca(e, "#pe-enviar") && !p.enviando) {
+          p.enviando = true; pPermisos(v);
+          try {
+            p.creado = await api("especiales", { metodo: "POST", datos: { tipo: p.tipo, fecha: p.fecha, familiar: p.motivo || null } });
+          } catch (err) {
+            if (err.status === 401) { st.logged = false; return salir(err.message); }
+            aviso(err.message); p.paso = 1; p.fecha = null;
+          }
+          p.enviando = false; st.peDatos = null; cargarPe();
         } else return;
       } else return;
       pPermisos(v);
     };
-    if (st.ph) return pHoras(v);
+    if (st.ph) return st.ph.especial ? pEspecial(v) : pHoras(v);
     const sel = [...PERMISOS, ...PERMISOS_ESPECIALES].find(p => p.id === st.permiso);
     if (sel) {
       v.innerHTML = `<section class="panel panel-pad permiso-pronto">
@@ -1694,13 +1786,13 @@
       if (!st.eqCargando) {
         st.eqCargando = true;
         const sinPermisos = e => { if (e.status === 403) return { pendientes: [], resueltas: [] }; throw e; };
-        Promise.all([api("equipo/vacaciones"), api("equipo/permisos").catch(sinPermisos)]).then(([vac, per]) => {
+        Promise.all([api("equipo/vacaciones"), api("equipo/permisos").catch(sinPermisos), api("equipo/especiales").catch(sinPermisos)]).then(([vac, per, esp]) => {
           // vacaciones y permisos por horas en la misma lista; los pendientes, por fecha
           const marca = (lista, clase) => lista.map(s => ({ ...s, clase, clave: `${clase}-${s.id}` }));
-          const fechaDe = s => s.clase === "per" ? s.fecha : s.inicio;
+          const fechaDe = s => s.clase === "per" ? s.fecha : s.clase === "esp" ? s.fechas[0] : s.inicio;
           st.eq = {
-            pendientes: [...marca(vac.pendientes, "vac"), ...marca(per.pendientes, "per")].sort((x, y) => fechaDe(x).localeCompare(fechaDe(y))),
-            resueltas: [...marca(per.resueltas, "per"), ...marca(vac.resueltas, "vac")],
+            pendientes: [...marca(vac.pendientes, "vac"), ...marca(per.pendientes, "per"), ...marca(esp.pendientes, "esp")].sort((x, y) => fechaDe(x).localeCompare(fechaDe(y))),
+            resueltas: [...marca(esp.resueltas, "esp"), ...marca(per.resueltas, "per"), ...marca(vac.resueltas, "vac")],
           };
           st.yo.por_autorizar = st.eq.pendientes.length;
         })
@@ -1723,10 +1815,22 @@
           ${acciones(s)}
         </article>`;
     };
+    const tarjetaEspecial = s => `<article class="eq-sol ${a?.clave === s.clave ? "on" : ""}">
+          <div class="eq-cab"><span class="ic">${ico(PERMISOS_ESPECIALES.find(x => x.id === s.tipo)?.ic || "i-doc")}</span><span class="txt"><b>${t(s.nombre)}</b><span>${t(s.puesto)}. No. ${t(s.numero)}</span></span><span class="estado espera">Por aprobar</span></div>
+          <div class="renglones">
+            <div class="renglon"><span>Qué pide</span><b>Permiso por ${t(s.tipo_nombre.toLowerCase())}</b></div>
+            ${s.familiar ? `<div class="renglon"><span>Familiar</span><b>${t(s.familiar)}</b></div>` : ""}
+            <div class="renglon"><span>Cuándo</span><b>${fechasPe(s.fechas)}</b></div>
+            <div class="renglon"><span>Folio</span><b class="num">${t(s.folio)}</b></div>
+          </div>
+          ${acciones(s)}
+        </article>`;
     const acciones = s => {
       if (a?.clave !== s.clave) return `<div class="eq-acciones"><button class="boton" data-eq="autorizar" data-k="${s.clave}">${ico("i-palomita")}Aprobar</button><button class="boton claro" data-eq="rechazar" data-k="${s.clave}">${ico("i-x")}Rechazar</button></div>`;
       const n = t(s.nombre.split(" ")[0]), env = a.enviando ? "disabled" : "";
-      if (s.clase === "per") {
+      if (s.clase === "esp" && a.tipo === "autorizar") return `<div class="eleccion"><span class="grande">¿Apruebas el permiso por ${t(s.tipo_nombre.toLowerCase())} de ${n} para el ${fechasPe(s.fechas)}?</span><span class="chico">No usa sus vacaciones. ${n} lleva su ${t(s.documento)} a RH.</span></div>
+          <div class="eq-acciones"><button class="boton" data-eq="si-autorizar" data-k="${s.clave}" ${env}>${ico("i-palomita")}${a.enviando ? "Enviando…" : "Sí, aprobar"}</button><button class="boton claro" data-eq="cancelar">Cancelar</button></div>`;
+      if (s.clase === "per" || s.clase === "esp") {
         const tarde = s.tipo === "llegar_tarde";
         if (a.tipo === "autorizar") return `<div class="eleccion"><span class="grande">¿Apruebas que ${n} ${tarde ? "llegue" : "salga"} ${cuandoPh(tarde, s.hora, s.minutos)} el ${diaLargo(s.fecha)}?</span><span class="chico">Con tu aprobación queda listo y caseta lo ve ese día.</span></div>
           <div class="eq-acciones"><button class="boton" data-eq="si-autorizar" data-k="${s.clave}" ${env}>${ico("i-palomita")}${a.enviando ? "Enviando…" : "Sí, aprobar"}</button><button class="boton claro" data-eq="cancelar">Cancelar</button></div>`;
@@ -1743,7 +1847,7 @@
     v.innerHTML = `<section class="panel panel-pad solicitudes">
       <div class="resumen-fila"><div><b class="num">${pendientes.length}</b>por aprobar</div><div><b class="num">${resueltas.length}</b>resueltas recientemente</div></div>
       ${error ? `<div class="eleccion error"><span class="grande">${t(error)}</span></div>` : ""}
-      ${pendientes.length ? pendientes.map(s => s.clase === "per" ? tarjetaPermiso(s) : `
+      ${pendientes.length ? pendientes.map(s => s.clase === "per" ? tarjetaPermiso(s) : s.clase === "esp" ? tarjetaEspecial(s) : `
         <article class="eq-sol ${a?.clave === s.clave ? "on" : ""}">
           <div class="eq-cab"><span class="ic">${ico(esSinGoce(s) ? "i-moneda" : "i-sol")}</span><span class="txt"><b>${t(s.nombre)}</b><span>${t(s.puesto)}. No. ${t(s.numero)}</span></span><span class="estado espera">Por aprobar</span></div>
           <div class="renglones">
@@ -1756,7 +1860,9 @@
           </div>
           ${acciones(s)}
         </article>`).join("") : `<div class="eleccion"><span class="grande">No tienes solicitudes por aprobar.</span><span class="chico">Cuando alguien de tu equipo solicite vacaciones o un permiso en el kiosco, aparece aquí.</span></div>`}
-      ${resueltas.length ? `<h3>Resueltas recientemente</h3><div class="historial">${resueltas.map(s => s.clase === "per"
+      ${resueltas.length ? `<h3>Resueltas recientemente</h3><div class="historial">${resueltas.map(s => s.clase === "esp"
+        ? `<div class="sol"><span><b>${t(s.nombre)}</b>${t(s.tipo_nombre)}: ${textoDias(s.fechas)}</span><span class="estado ${PH_CLS[s.estado] || "espera"}">${t(s.estado_nombre)}</span></div>`
+        : s.clase === "per"
         ? `<div class="sol"><span><b>${t(s.nombre)}</b>${t(s.tipo_nombre)}: ${diaCorto(s.fecha)}${s.hora ? `, ${t(s.hora)}` : ""}</span><span class="estado ${PH_CLS[s.estado] || "espera"}">${t(s.estado_nombre)}</span></div>`
         : `<div class="sol"><span><b>${t(s.nombre)}</b>${diasSol(s)}, ${s.dias} ${s.dias === 1 ? "día" : "días"}</span><span class="estado ${ESTADO_CLS[s.estado] || "espera"}">${t(s.estado_nombre)}</span></div>`).join("")}</div>` : ""}
     </section>`;
@@ -1767,12 +1873,12 @@
       else if (accion === "cancelar") st.eqAccion = null;
       else if (accion === "motivo") st.eqAccion.motivo = b.dataset.m;
       else if (accion === "si-autorizar" || accion === "si-rechazar") {
-        const sol = pendientes.find(x => x.clave === clave), rechazo = accion === "si-rechazar", per = sol.clase === "per", n = sol.nombre.split(" ")[0];
+        const sol = pendientes.find(x => x.clave === clave), rechazo = accion === "si-rechazar", esp = sol.clase === "esp", per = sol.clase === "per" || esp, n = sol.nombre.split(" ")[0];
         st.eqAccion.enviando = true; pEquipo(v);
         try {
-          await api(`equipo/${per ? "permisos" : "vacaciones"}/${sol.id}/${rechazo ? "rechazar" : "autorizar"}`, { metodo: "POST", datos: rechazo ? { motivo: st.eqAccion.motivo } : {} });
+          await api(`equipo/${esp ? "especiales" : per ? "permisos" : "vacaciones"}/${sol.id}/${rechazo ? "rechazar" : "autorizar"}`, { metodo: "POST", datos: rechazo ? { motivo: st.eqAccion.motivo } : {} });
           aviso(rechazo ? `${per ? "Rechazado" : "Rechazada"}. ${n} verá el motivo en el kiosco.`
-            : per ? `Aprobado. ${n} lo verá en el kiosco y caseta ese día.` : `Aprobada. ${n} lo verá en el kiosco y RH en su reporte.`);
+            : esp ? `Aprobado. ${n} lo verá en el kiosco.` : per ? `Aprobado. ${n} lo verá en el kiosco y caseta ese día.` : `Aprobada. ${n} lo verá en el kiosco y RH en su reporte.`);
         } catch (err) { aviso(err.message); }
         st.eqAccion = null; st.eq = null;
       }
@@ -2288,7 +2394,7 @@
   const PANTALLAS = {
     recibos: { t: "Prenómina", s: "Tu asistencia de la semana", pintar: pRecibos, entrar() { cargarPrenomina(); } },
     cartas: { t: "Cartas y constancias", s: "Selecciona el trámite", pintar: pCartas, entrar() { st.cartaSel = null; st.cartaEnviada = null; st.misCartas = null; } },
-    permisos: { t: "Vacaciones y permisos", s: "Selecciona qué quieres solicitar", pintar: pPermisos, entrar() { st.permiso = null; st.ph = null; st.phDatos = null; } },
+    permisos: { t: "Vacaciones y permisos", s: "Selecciona qué quieres solicitar", pintar: pPermisos, entrar() { st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null; } },
     caseta: { t: "Caseta", s: "Permisos de hoy y gafetes perdidos", pintar: pCaseta, entrar() { st.casetaAccion = null; cargarCaseta(); } },
     problema: { t: "Te escuchamos", s: "Envía tu reporte a RH", pintar: pProblema, entrar() { if (st.prob.paso === 4) st.prob = nuevoProb(); cargarDatosP(); cargarGafetes(); } },
     datos: { t: "Mis datos", s: "Información personal", pintar: pDatos },

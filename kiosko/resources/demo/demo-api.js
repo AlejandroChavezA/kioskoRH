@@ -160,6 +160,28 @@
   const permisoDatos = (db, p) => ({ id: p.id, folio: p.folio, tipo: p.tipo, tipo_nombre: PH_TIPOS[p.tipo], fecha: p.fecha, minutos: p.minutos, hora: p.hora,
     motivo: p.motivo, estado: p.estado, estado_nombre: PH_ESTADO[p.estado], jefe: p.jefe_empleado_id ? empleado(db, p.jefe_empleado_id)?.nombre ?? null : null,
     jefe_motivo: p.jefe_motivo || null, enviado: p.creada.slice(0, 10) });
+  // permisos por matrimonio y fallecimiento, como App\Services\PermisosEspeciales
+  const PE_VIG = ["con_jefe", "aprobado"];
+  const especialDatos = (db, p) => ({ id: p.id, folio: p.folio, tipo: p.tipo, tipo_nombre: D.especiales.tipos[p.tipo], fechas: p.fechas, dias: p.fechas.length, familiar: p.familiar ?? null,
+    estado: p.estado, estado_nombre: PH_ESTADO[p.estado], jefe: p.jefe_empleado_id ? empleado(db, p.jefe_empleado_id)?.nombre ?? null : null, jefe_motivo: p.jefe_motivo || null,
+    documento: K.permisos_especiales[p.tipo].documento, limite: p.limite, documento_recibido: !!p.recibida, enviado: p.creada.slice(0, 10) });
+  const actaVencida = p => p.estado === "aprobado" && !p.recibida && p.limite < ymd(new Date());
+  function opcionesPe(db, e) {
+    const dias = turno(e.turno).dias, fest = festivos(), trabaja = d => dias.includes(isoDia(d)) && !fest[ymd(d)], ocup = {};
+    for (const s of db.vacaciones) if (s.empleado_id === e.id && ["con_jefe", "con_rh", "aprobada"].includes(s.estado)) for (const f of s.fechas) ocup[f] ??= s.folio;
+    for (const p of db.especiales || []) if (p.empleado_id === e.id && PE_VIG.includes(p.estado)) for (const f of p.fechas) ocup[f] ??= p.folio;
+    const res = {};
+    for (const tipo of Object.keys(D.especiales.tipos)) {
+      const cfg = K.permisos_especiales[tipo], lista = [];
+      for (let i = -cfg.atras; i <= cfg.adelante; i++) {
+        const d = masDias(hoy12(), i); if (!trabaja(d)) continue;
+        const fechas = []; for (let x = d, n = 0; fechas.length < Math.max(1, cfg.dias) && n < 120; n++, x = masDias(x, 1)) if (trabaja(x)) fechas.push(ymd(x));
+        lista.push({ fecha: ymd(d), fechas, ocupado: fechas.map(f => ocup[f]).find(Boolean) || null });
+      }
+      res[tipo] = lista;
+    }
+    return res;
+  }
   const diasDocs = () => +(K.datos?.dias_para_documentos ?? 3);
   const datoVencida = s => s.estado === "pendiente" && !!s.documento && !!s.limite && s.limite < ymd(new Date());
   const domicilioDe = e => { const p = [[e.calle, e.numero_exterior].filter(Boolean).join(" "), e.colonia, e.codigo_postal ? `C.P. ${e.codigo_postal}` : null].filter(Boolean); return p.length ? p.join(", ") : null; };
@@ -365,12 +387,15 @@
         ingreso: yo.fecha_ingreso, antiguedad: yo.fecha_ingreso ? antiguedad(yo.fecha_ingreso) : null, nss: mascara(yo.nss),
         a_cargo: aCargoDe(db, yo),
         por_autorizar: db.vacaciones.filter(s => s.jefe_empleado_id === yo.id && s.estado === "con_jefe").length
-          + (db.permisos || []).filter(p => p.jefe_empleado_id === yo.id && p.estado === "con_jefe").length,
+          + (db.permisos || []).filter(p => p.jefe_empleado_id === yo.id && p.estado === "con_jefe").length
+          + (db.especiales || []).filter(p => p.jefe_empleado_id === yo.id && p.estado === "con_jefe").length,
         evaluacion: VISIBLES.includes(propia?.estado) ? propia.estado : (seEvalua(yo) && jefeEv(db, yo) ? "pendiente" : null),
         por_evaluar: equipo.length ? equipo.length - enviadas : null,
         // desde que lo pide hasta que RH lo valida o lo rechaza
         documentos_pendientes: (db.datos || []).filter(s => s.empleado_id === yo.id && s.estado === "pendiente" && s.documento).sort((a, b) => a.limite.localeCompare(b.limite))
-          .map(s => ({ folio: s.folio, dato_nombre: DATOS.datos[s.dato].nombre, documento: s.documento, limite: s.limite, vencida: datoVencida(s) })),
+          .map(s => ({ folio: s.folio, dato_nombre: DATOS.datos[s.dato].nombre, documento: s.documento, limite: s.limite, vencida: datoVencida(s) }))
+          .concat((db.especiales || []).filter(p => p.empleado_id === yo.id && p.estado === "aprobado" && !p.recibida && p.fechas[0] <= ymd(new Date()))
+            .map(p => ({ folio: p.folio, dato_nombre: `Permiso por ${D.especiales.tipos[p.tipo].toLowerCase()}`, documento: K.permisos_especiales[p.tipo].documento, limite: p.limite, vencida: actaVencida(p), permiso: true }))),
         caseta: esCaseta(db, yo),
         caseta_por_avisar: esCaseta(db, yo) ? (db.gafetes || []).filter(r => r.estado === "pagado").length : null,
         gafetes_listos: (db.gafetes || []).filter(r => r.empleado_id === yo.id && r.estado === "listo").sort((a, b) => a.id - b.id)
@@ -432,6 +457,8 @@
       const reparto = { dias_sin_goce: c.dias - con, vacaciones_hasta: con > 0 ? c.fechas[con - 1] : null, sin_goce_desde: con < c.dias ? c.fechas[con] : null };
       const empalme = db.vacaciones.find(s => s.empleado_id === yo.id && ["con_jefe", "con_rh", "aprobada"].includes(s.estado) && s.fechas.some(x => c.fechas.includes(x)));
       if (empalme) invalido(`Ya tienes una solicitud en esas fechas (folio ${empalme.folio}).`);
+      const especial = (db.especiales || []).find(p => p.empleado_id === yo.id && PE_VIG.includes(p.estado) && p.fechas.some(x => c.fechas.includes(x)));
+      if (especial) invalido(`Ya tienes un permiso en esas fechas (folio ${especial.folio}).`);
       const jefe = jefeDe(db, yo);
       const id = sigue(db, "vac");
       const s = { id, folio: folio("VAC", id), empleado_id: yo.id, ...reparto, inicio: ini, fin, fechas: c.fechas, seguidos, dias: c.dias, regreso: c.regreso,
@@ -514,6 +541,44 @@
       if (p.jefe_empleado_id !== yo.id) falla(403, "Este permiso no es de tu equipo.");
       if (p.estado !== "con_jefe") falla(409, "Este permiso ya se resolvió.");
       Object.assign(p, m[2] === "autorizar" ? { estado: "aprobado", jefe_resuelto: ahora() } : { estado: "rechazado", jefe_resuelto: ahora(), jefe_motivo: String(datos.motivo).slice(0, 300) });
+      return { ok: true, estado: p.estado };
+    }
+
+    // ---- Permisos especiales: matrimonio y fallecimiento
+    if (R === "GET especiales") {
+      const desde = ymd(masDias(hoy12(), -30));
+      return { opciones: opcionesPe(db, yo), tipos: K.permisos_especiales, familiares: D.especiales.familiares, jefe: jefeDe(db, yo)?.nombre ?? null,
+        permisos: (db.especiales || []).filter(p => p.empleado_id === yo.id && (p.estado === "con_jefe" || (p.estado === "aprobado" && !p.recibida) || p.fechas.at(-1) >= desde)).sort((a, b) => b.id - a.id).slice(0, 10).map(p => especialDatos(db, p)) };
+    }
+    if (R === "POST especiales") {
+      const cfg = K.permisos_especiales[datos.tipo];
+      if (!D.especiales.tipos[datos.tipo]) invalido("Elige el permiso.");
+      if (datos.tipo === "fallecimiento" && !D.especiales.familiares.includes(datos.familiar)) invalido("Elige quién falleció.");
+      const jefe = jefeDe(db, yo);
+      if (!jefe) falla(422, "No encontramos a tu jefe en la plantilla. Pide este permiso en RH.");
+      const d = opcionesPe(db, yo)[datos.tipo].find(x => x.fecha === datos.fecha);
+      if (!d) falla(422, "Ese día no se puede elegir. Elige otro.");
+      if (d.ocupado) falla(422, `Ya tienes una solicitud ese día (folio ${d.ocupado}).`);
+      const id = sigue(db, "esp"), ultimo = new Date(d.fechas.at(-1) + "T12:00"), hoy = hoy12();
+      const p = { id, folio: folio("ESP", id), empleado_id: yo.id, tipo: datos.tipo, fechas: d.fechas, familiar: datos.tipo === "fallecimiento" ? datos.familiar : null, estado: "con_jefe",
+        jefe_empleado_id: jefe.id, limite: habilesDespues(ultimo > hoy ? ultimo : hoy, cfg.dias_documento, turno(yo.turno).dias), creada: ahora() };
+      (db.especiales = db.especiales || []).push(p);
+      return new Respuesta(201, especialDatos(db, p));
+    }
+    if (R === "GET equipo/especiales") {
+      const base = (db.especiales || []).filter(p => p.jefe_empleado_id === yo.id);
+      if (!(aCargoDe(db, yo) > 0 || base.length)) falla(403, "Esta opción es para quien tiene personal a cargo.");
+      const fila = p => { const e = empleado(db, p.empleado_id); return { ...especialDatos(db, p), nombre: e.nombre, numero: e.numero_nomina, puesto: e.puesto }; };
+      return { pendientes: base.filter(p => p.estado === "con_jefe").sort((a, b) => a.fechas[0].localeCompare(b.fechas[0])).map(fila),
+        resueltas: base.filter(p => p.estado !== "con_jefe").sort((a, b) => (b.jefe_resuelto || "").localeCompare(a.jefe_resuelto || "") || b.id - a.id).slice(0, 10).map(fila) };
+    }
+    if ((m = R.match(/^POST equipo\/especiales\/(\d+)\/(autorizar|rechazar)$/))) {
+      if (m[2] === "rechazar" && !String(datos.motivo || "").trim()) invalido("Elige el motivo del rechazo.");
+      const p = (db.especiales || []).find(x => x.id === +m[1]);
+      if (!p) falla(404, "No se encontró.");
+      if (p.jefe_empleado_id !== yo.id) falla(403, "Este permiso no es de tu equipo.");
+      if (p.estado !== "con_jefe") falla(409, "Este permiso ya se resolvió.");
+      Object.assign(p, { estado: m[2] === "autorizar" ? "aprobado" : "rechazado", jefe_resuelto: ahora(), ...(m[2] === "rechazar" ? { jefe_motivo: String(datos.motivo).slice(0, 300) } : {}) });
       return { ok: true, estado: p.estado };
     }
 
@@ -792,6 +857,11 @@
     if (R === "GET datos") {
       const desde = haceDias(30, 0);
       return { datos: Object.fromEntries(Object.entries(DATOS.datos).map(([k, d]) => [k, d.nombre])),
+        actas: (db.especiales || []).filter(p => p.estado === "aprobado" && (!p.recibida || p.recibida >= desde)).sort((a, b) => a.limite.localeCompare(b.limite)).map(p => {
+          const e = empleado(db, p.empleado_id);
+          return { ...especialDatos(db, p), vencida: actaVencida(p), empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto },
+            recibida: p.recibida ?? null, rh_quien: p.rh_user_id ? usuario(db, p.rh_user_id)?.nombre ?? null : null };
+        }),
         solicitudes: (db.datos || []).filter(s => s.estado === "pendiente" || s.rh_resuelto >= desde).sort((a, b) => a.id - b.id).map(s => {
           const e = empleado(db, s.empleado_id);
           return { id: s.id, folio: s.folio, estado: s.estado, dato: s.dato, dato_nombre: DATOS.datos[s.dato].nombre, valor_anterior: s.valor_anterior, valor_nuevo: s.valor_nuevo,
@@ -799,6 +869,13 @@
             empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto, seccion: e.seccion, turno: e.turno },
             pedida: s.creada, rh_quien: s.rh_user_id ? usuario(db, s.rh_user_id)?.nombre ?? null : null, rh_resuelto_en: s.rh_resuelto ?? null, rh_motivo: s.rh_motivo ?? null };
         }) };
+    }
+    if ((m = R.match(/^POST datos\/permisos\/(\d+)\/acta$/))) {
+      const p = (db.especiales || []).find(x => x.id === +m[1]);
+      if (!p) falla(404, "No se encontró.");
+      if (p.estado !== "aprobado" || p.recibida) falla(409, "Esa acta ya se recibió o el permiso no está aprobado.");
+      Object.assign(p, { recibida: ahora(), rh_user_id: u.id });
+      return { ok: true };
     }
     if ((m = R.match(/^POST datos\/(\d+)\/(validar|rechazar)$/))) {
       const s = (db.datos || []).find(x => x.id === +m[1]);

@@ -956,6 +956,18 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .ph-dur { font-size: 21px; color: var(--tinta-suave); min-height: 1.4em; }
 .ph-dur b { color: var(--tinta); }
 .ph-nota { font-size: 18px; color: var(--tinta-suave); margin-top: -6px; }
+.listo.pe-listo p.creada-dato { max-width: 80ch; }
+.pe-izq .renglon { padding: 10px 0; }
+@media (max-height: 760px) and (min-width: 821px) {
+  .listo.pe-listo { padding: 10px 24px; gap: 6px; }
+  .pe-listo .creada-ic { width: 56px; height: 56px; }
+  .pe-listo .creada-ic svg { width: 32px; height: 32px; }
+  .pe-izq { gap: 8px; padding-top: 16px; padding-bottom: 16px; }
+  .pe-izq .renglones { padding: 2px 20px; }
+  .pe-izq .renglon { padding: 6px 0; font-size: 17px; }
+  .pe-izq .boton { min-height: 56px; }
+  .pe-izq .chips .chip { min-height: 52px; }
+}
 .chips.ph-motivos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .chips.ph-motivos .chip { justify-content: center; padding: 0 10px; font-size: 17px; }
 
