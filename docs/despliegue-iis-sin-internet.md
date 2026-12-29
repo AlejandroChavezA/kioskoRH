@@ -267,17 +267,10 @@ Para probar el kiosco sin datos reales se pueden crear cinco empleados ficticios
 
 ```powershell
 cd C:\inetpub\kioskoRH\kiosko
-php artisan optimize:clear
-$env:APP_ENV = 'local'
-php artisan db:seed --class=UsuarioPruebaSeeder
-Remove-Item Env:APP_ENV
-php artisan tinker --execute="echo App\Models\User::whereIn('usuario', ['prueba', 'rh.prueba'])->delete();"
-php artisan optimize
+php artisan kiosko:empleados-prueba
 ```
 
-- El comando se niega a correr en producción; `$env:APP_ENV` lo permite solo esa vez. No hay que cambiar el `.env`.
-- También crea dos usuarios del panel (`prueba` y `rh.prueba`) con contraseña pública. La línea de `tinker` los borra enseguida y debe mostrar `2`. Al panel entra con tu super admin.
-- **No lo corras si tu super admin se llama `prueba` o `rh.prueba`:** lo borraría.
+Crea solo los empleados del kiosco. No toca los usuarios del panel: ahí entra con tu super admin. Si ya hay empleados reales, el comando se niega.
 
 En el kiosco, el NSS es el mismo dígito 11 veces:
 

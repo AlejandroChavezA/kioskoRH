@@ -50,6 +50,18 @@ class UsuarioPruebaSeeder extends Seeder
             throw new RuntimeException('Los usuarios de prueba no se crean en producción.');
         }
 
+        $this->empleados();
+        $this->panel();
+
+        $this->command?->info('Kiosco (número / NSS): 111111 / 11111111111 y 222222 / 22222222222 sin gente a cargo; 333333 y 444444 (NSS con el mismo dígito) con gente a cargo.');
+        $this->command?->info('Caseta: 555555 / 55555555555 (perfil caseta; su jefe es 444444).');
+        $this->command?->info('Saldos de vacaciones: 111111 9,5 días; 222222 0,5 (para probar el permiso sin goce); 333333 5,5; 444444 12,5; 555555 6.');
+        $this->command?->info('Panel: prueba / 11111111 (super admin), rh.prueba / 11111111 (Admin RH).');
+    }
+
+    /** Solo los empleados del kiosco; también lo usa `php artisan kiosko:empleados-prueba` */
+    public function empleados(): void
+    {
         $largo = max(6, config('importacion.digitos_numero_nomina'));
         $numero = fn (string $d) => str_repeat($d, $largo);
         $normalizador = new Normalizador(config('importacion'));
@@ -87,17 +99,16 @@ class UsuarioPruebaSeeder extends Seeder
         foreach (self::CASETA as $d) {
             PersonalCaseta::firstOrCreate(['empleado_id' => Empleado::where('planta', 'PRUEBA')->where('numero_nomina', $numero($d))->value('id')]);
         }
+    }
 
+    /** Los del panel, con contraseña pública: nunca en producción */
+    private function panel(): void
+    {
         User::updateOrCreate(['usuario' => 'prueba'], [
             'name' => 'Super Admin Prueba', 'password' => '11111111', 'rol' => Panel::SUPER_ADMIN, 'secciones' => null, 'activo' => true,
         ]);
         User::updateOrCreate(['usuario' => 'rh.prueba'], [
             'name' => 'Admin RH Prueba', 'password' => '11111111', 'rol' => Panel::ADMIN_RH, 'secciones' => ['vacaciones', 'cartas', 'datos', 'gafetes', 'empleados', 'comunicados', 'votos', 'evaluaciones'], 'activo' => true,
         ]);
-
-        $this->command?->info('Kiosco (número / NSS): 111111 / 11111111111 y 222222 / 22222222222 sin gente a cargo; 333333 y 444444 (NSS con el mismo dígito) con gente a cargo.');
-        $this->command?->info('Caseta: 555555 / 55555555555 (perfil caseta; su jefe es 444444).');
-        $this->command?->info('Saldos de vacaciones: 111111 9,5 días; 222222 0,5 (para probar el permiso sin goce); 333333 5,5; 444444 12,5; 555555 6.');
-        $this->command?->info('Panel: prueba / 11111111 (super admin), rh.prueba / 11111111 (Admin RH).');
     }
 }
