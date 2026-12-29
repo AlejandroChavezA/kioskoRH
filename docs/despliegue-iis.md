@@ -135,7 +135,7 @@ PHP no trae instalador: se descomprime y se configura.
      openssl.cafile = "C:\PHP\cacert.pem"
      curl.cainfo = "C:\PHP\cacert.pem"
      ```
-   - **Si sigue fallando,** no desactives la verificación de certificados. Sáltate el punto 8 y usa el plan sin Composer del paso 6, o pide a TI el certificado raíz de la red.
+   - **Si sigue fallando,** no desactives la verificación de certificados. Sáltate el punto 8 y usa "Si Composer falla" del paso 6, o pide a TI el certificado raíz de la red.
 8. Instala Composer con `Composer-Setup.exe`, no con los comandos `php -r` de su página. Cuando pregunte por PHP, elige `C:\PHP\php.exe`. Abre otra ventana de PowerShell y revisa:
    ```powershell
    git --version
@@ -146,17 +146,17 @@ PHP no trae instalador: se descomprime y se configura.
 
 En el **Administrador de IIS** (`inetmgr`):
 
-1. Clic en el **nombre del servidor** (arriba a la izquierda) > **Asignaciones de controlador** > **Agregar asignación de módulo…**
-   - **Ruta de acceso de solicitudes:** `*.php`
-   - **Módulo:** `FastCgiModule`
-   - **Ejecutable:** `C:\PHP\php-cgi.exe`
-   - **Nombre:** `PHP`
+1. Clic en el **nombre del servidor** (arriba a la izquierda) > **Asignaciones de controlador** (*Handler Mappings*) > **Agregar asignación de módulo…** (*Add Module Mapping*, a la derecha)
+   - **Ruta de acceso de solicitudes** (*Request path*)**:** `*.php`
+   - **Módulo** (*Module*)**:** `FastCgiModule`
+   - **Ejecutable** (*Executable*)**:** `C:\PHP\php-cgi.exe` (escríbelo a mano)
+   - **Nombre** (*Name*)**:** `PHP`
    - Acepta. Cuando pregunte si quieres crear una aplicación FastCGI, di **Sí**.
-2. En el servidor, abre **Configuración de FastCGI** > doble clic en `C:\PHP\php-cgi.exe` y cambia:
-   - **Tiempo de espera de actividad:** `300`
-   - **Tiempo de espera de solicitud:** `300`
-   - **Máximo de solicitudes por instancia:** `10000`
-   - En **Variables de entorno** agrega `PHP_FCGI_MAX_REQUESTS` = `10000`
+2. En el servidor, abre **Configuración de FastCGI** (*FastCGI Settings*) > doble clic en `C:\PHP\php-cgi.exe` y cambia:
+   - **Tiempo de espera de actividad** (*Activity Timeout*)**:** `300`
+   - **Tiempo de espera de solicitud** (*Request Timeout*)**:** `300`
+   - **Máximo de solicitudes por instancia** (*Instance MaxRequests*)**:** `10000`
+   - En **Variables de entorno** (*Environment Variables*), en esa misma ventana, clic en el botón `…` > **Agregar** (*Add*): `PHP_FCGI_MAX_REQUESTS` = `10000`
 
    Los 300 segundos son para que una importación grande no se corte. El valor de fábrica es de 30.
 
@@ -168,7 +168,19 @@ En el **Administrador de IIS** (`inetmgr`):
    cd C:\inetpub\kioskoRH\kiosko
    composer install --no-dev --optimize-autoloader
    ```
-   **Si Composer no se pudo instalar,** no corras la última línea: copia en la USB la carpeta `kiosko/vendor` de la PC de desarrollo y ponla en `C:\inetpub\kioskoRH\kiosko\vendor`. Funciona igual.
+   **Si Composer falla o no se pudo instalar,** no hace falta. Descarga las librerías ya listas desde el navegador: <https://github.com/AlejandroChavezA/kioskoRH/releases/download/vendor-2026-12-29/vendor-kiosko.zip>. Luego, en la misma ventana de PowerShell:
+   ```powershell
+   cd C:\inetpub\kioskoRH\kiosko
+   if (Test-Path vendor) { Remove-Item vendor -Recurse -Force }
+   Expand-Archive "$env:USERPROFILE\Downloads\vendor-kiosko.zip" -DestinationPath .
+   ```
+   Si el zip quedó en otra carpeta, cambia la ruta.
+
+   **Comprueba las librerías antes de seguir.** Debe salir `True` y la versión de Laravel:
+   ```powershell
+   Test-Path vendor\autoload.php
+   php artisan --version
+   ```
 
    Luego copia los archivos privados de la USB (paso 1) a las mismas rutas dentro de `C:\inetpub\kioskoRH\kiosko`.
 
@@ -250,14 +262,33 @@ foreach ($c in 'storage', 'bootstrap\cache', 'database') {
 
 ## 9. Comandos de instalación
 
-En PowerShell, dentro de `C:\inetpub\kioskoRH\kiosko`:
+En PowerShell como administrador. Primero comprueba que estén las librerías, el `.env` y el archivo de la base; los tres deben decir `True`:
 
 ```powershell
-php artisan key:generate          # llave de cifrado de la instalación
-php artisan migrate --force       # crea las tablas
-php artisan panel:super-admin     # el primer super admin; la contraseña la escribe quien instala
-php artisan optimize              # deja lista la configuración, las rutas y las vistas
+cd C:\inetpub\kioskoRH\kiosko
+Test-Path vendor\autoload.php          # si dice False: paso 6
+Test-Path .env                         # si dice False: paso 8
+Test-Path database\database.sqlite     # si dice False: paso 8, punto 4
 ```
+
+Luego corre estos comandos **uno por uno, no los pegues juntos**: el tercero hace preguntas y tomaría el siguiente comando como respuesta. Si uno marca error, no sigas con los demás.
+
+1. La llave de cifrado de la instalación:
+   ```powershell
+   php artisan key:generate
+   ```
+2. Las tablas de la base:
+   ```powershell
+   php artisan migrate --force
+   ```
+3. El primer super admin del panel; la contraseña la escribe quien instala:
+   ```powershell
+   php artisan panel:super-admin
+   ```
+4. Deja lista la configuración, las rutas y las vistas:
+   ```powershell
+   php artisan optimize
+   ```
 
 **Cada vez que cambies el `.env`, vuelve a correr `php artisan optimize`.** Si no, el sistema sigue con la configuración anterior.
 
@@ -320,7 +351,7 @@ php artisan optimize
 php artisan up
 ```
 
-Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `composer.lock` hay que volver a copiar la carpeta `vendor` por USB.
+Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `composer.lock` hay que publicar un zip nuevo de `vendor` y descomprimirlo como en el paso 6.
 
 `git pull` trae lo que esté en la rama `main` del repositorio, así que corre esto solo cuando lo que hay ahí ya esté probado. No toca el `.env`, la base, `storage` ni los archivos privados, porque Git no los conoce. No edites archivos del proyecto directo en el servidor: `git pull` se negaría a actualizar (ver el paso 14).
 
@@ -328,6 +359,8 @@ Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `compo
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| `Failed opening required '…/vendor/autoload.php'` | Falta la carpeta `vendor` (las librerías) | Paso 6, "Si Composer falla" |
+| `curl error 60` o `SSL certificate problem` en `composer install` | La red no deja que Composer descargue | Paso 6, "Si Composer falla" |
 | `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |
 | `Failed loading Zend extension 'opcache'` | PHP 8.5 y 8.6 ya lo traen integrado | En `php.ini` ponle `;` al inicio a `zend_extension=opcache` |
 | `php` no se reconoce como comando | Falta en el PATH o la ventana es de antes | Paso 4, punto 4, y abre otra ventana de PowerShell |
