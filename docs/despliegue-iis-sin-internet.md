@@ -184,6 +184,21 @@ foreach ($c in 'storage', 'bootstrap\cache', 'database') {
 - `bootstrap\cache` guarda la configuración ya preparada.
 - `database` guarda la base. SQLite crea junto a ella los archivos `database.sqlite-wal` y `-shm`, por eso necesita permiso sobre toda la carpeta.
 
+**Carpeta temporal de PHP.** Al subir un Excel, PHP lo guarda un momento en una carpeta temporal. La de Windows (`C:\Windows\TEMP`) no la puede leer la cuenta del kiosco, así que se le da una propia, cerrada a los demás usuarios porque el Excel trae los NSS:
+
+```powershell
+New-Item -ItemType Directory -Force C:\PHP\tmp
+icacls C:\PHP\tmp /inheritance:r /grant "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "IIS AppPool\KioskoRH:(OI)(CI)M"
+Add-Content C:\PHP\php.ini "`r`nupload_tmp_dir = `"C:\PHP\tmp`"`r`nsys_temp_dir = `"C:\PHP\tmp`""
+iisreset
+```
+
+Corre el `Add-Content` una sola vez. Para comprobarlo, esto debe mostrar `C:\PHP\tmp | C:\PHP\tmp`:
+
+```powershell
+php -r "echo ini_get('upload_tmp_dir'), ' | ', sys_get_temp_dir();"
+```
+
 ## 8. Configurar el `.env`
 
 1. En `C:\inetpub\kioskoRH\kiosko`, copia `.env.example` como `.env` y ábrelo con el Bloc de notas.
@@ -360,6 +375,7 @@ php artisan up
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| Al importar el Excel: no puede leer `C:\Windows\TEMP` | PHP usa la carpeta temporal de Windows | Paso 7, "Carpeta temporal de PHP". Si sigue: `icacls C:\PHP\tmp /grant "IUSR:(OI)(CI)M"` |
 | `There are no commands defined in the "kiosko" namespace` | El servidor tiene una versión anterior del código | Copia la versión nueva (paso 13) y repite el comando |
 | `Failed opening required '…/vendor/autoload.php'` | Falta la carpeta `vendor` (las librerías) | Copia `vendor` desde la USB (paso 1) |
 | `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |

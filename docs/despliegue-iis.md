@@ -225,6 +225,21 @@ foreach ($c in 'storage', 'bootstrap\cache', 'database') {
 - `bootstrap\cache` guarda la configuración ya preparada.
 - `database` guarda la base. SQLite crea junto a ella los archivos `database.sqlite-wal` y `-shm`, por eso necesita permiso sobre toda la carpeta.
 
+**Carpeta temporal de PHP.** Al subir un Excel, PHP lo guarda un momento en una carpeta temporal. La de Windows (`C:\Windows\TEMP`) no la puede leer la cuenta del kiosco, así que se le da una propia, cerrada a los demás usuarios porque el Excel trae los NSS:
+
+```powershell
+New-Item -ItemType Directory -Force C:\PHP\tmp
+icacls C:\PHP\tmp /inheritance:r /grant "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "IIS AppPool\KioskoRH:(OI)(CI)M"
+Add-Content C:\PHP\php.ini "`r`nupload_tmp_dir = `"C:\PHP\tmp`"`r`nsys_temp_dir = `"C:\PHP\tmp`""
+iisreset
+```
+
+Corre el `Add-Content` una sola vez. Para comprobarlo, esto debe mostrar `C:\PHP\tmp | C:\PHP\tmp`:
+
+```powershell
+php -r "echo ini_get('upload_tmp_dir'), ' | ', sys_get_temp_dir();"
+```
+
 ## 8. Configurar el `.env`
 
 1. En `C:\inetpub\kioskoRH\kiosko`, copia `.env.example` como `.env` y ábrelo con el Bloc de notas.
@@ -406,6 +421,8 @@ Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `compo
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| Al importar el Excel: no puede leer `C:\Windows\TEMP` | PHP usa la carpeta temporal de Windows | Paso 7, "Carpeta temporal de PHP". Si sigue: `icacls C:\PHP\tmp /grant "IUSR:(OI)(CI)M"` |
+| Error **500** después de un `git pull` | Faltan tablas nuevas en la base | `php artisan migrate --force` y `php artisan optimize` |
 | `There are no commands defined in the "kiosko" namespace` | El servidor tiene una versión anterior del código | `git pull`, `php artisan optimize` y repite el comando |
 | `git pull` dice `SSL certificate problem` | Git no reconoce el certificado de la red | `git config --global http.sslBackend schannel` y repite |
 | `Failed opening required '…/vendor/autoload.php'` | Falta la carpeta `vendor` (las librerías) | Paso 6, "Si Composer falla" |
