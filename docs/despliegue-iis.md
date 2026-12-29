@@ -5,7 +5,7 @@ Esta guía deja el sistema en una PC o servidor Windows de la intranet:
 - **Kiosco:** `http://IP-DEL-SERVIDOR/`
 - **Panel de administración:** `http://IP-DEL-SERVIDOR/admin`
 
-El sistema funciona sin internet. Para instalarlo y actualizarlo hay dos caminos (paso 1): si el servidor tiene internet, baja el código directo del repositorio con Git; si no, todo se lleva en una USB. Sirve para Windows 10, Windows 11 y Windows Server; cuando un paso cambia en Server, se indica.
+Es para un servidor **con internet**: baja el código directo del repositorio con Git y cada versión nueva llega con `git pull`. El sistema en sí funciona sin internet; el servidor solo lo usa para instalarse y actualizarse. Si el servidor no tiene internet, sigue [la guía sin internet](despliegue-iis-sin-internet.md). Sirve para Windows 10, Windows 11 y Windows Server; cuando un paso cambia en Server, se indica.
 
 > La guía anterior, para servir solo las maquetas HTML (`maquetas/`), está en el historial de git.
 
@@ -15,49 +15,30 @@ El sistema funciona sin internet. Para instalarlo y actualizarlo hay dos caminos
 - **IIS en Windows 10 y 11 atiende 10 peticiones a la vez;** las demás esperan en fila, no se rechazan. Cada pantalla del kiosco tarda entre 5 y 40 ms, así que alcanza para unas 200 personas usando kioscos en el mismo momento. Windows Server no tiene ese límite.
 - **La base de datos va en un disco de la misma PC,** no en una carpeta de red.
 
-### Qué descargar (en una PC con internet)
+### Qué descargar (en el servidor)
 
 | Qué | De dónde | Archivo |
 | --- | --- | --- |
 | URL Rewrite 2.1 (x64) | <https://www.iis.net/downloads/microsoft/url-rewrite> | `rewrite_amd64_es-ES.msi` (o `en-US`) |
 | Visual C++ Redistributable 2015–2022 (x64) | <https://aka.ms/vs/17/release/vc_redist.x64.exe> | `vc_redist.x64.exe` |
 | PHP 8.3 o más nuevo, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` que dice *VS16/VS17 x64 Non Thread Safe* |
-| Git para Windows (solo camino A) | <https://git-scm.com/download/win> | `Git-…-64-bit.exe` |
-| Composer (solo camino A) | <https://getcomposer.org/download/> | `Composer-Setup.exe` |
+| Git para Windows | <https://git-scm.com/download/win> | `Git-…-64-bit.exe` |
+| Composer | <https://getcomposer.org/download/> | `Composer-Setup.exe` |
 
 Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Laravel 13 necesita 8.3 o más nueva.
 
-## 1. Cómo llega el proyecto al servidor
+## 1. Preparar los archivos privados (en la PC de desarrollo)
 
-Hay dos caminos. En los dos, el proyecto queda en `C:\inetpub\kioskoRH\kiosko`.
+El código llega al servidor con Git (paso 6), pero estos archivos **no están en el repositorio** porque son material interno del cliente. Cópialos a una USB desde la carpeta `kiosko` de tu proyecto, con estas mismas rutas. Se copian una sola vez: `git pull` nunca los toca.
 
-- **A. El servidor tiene internet (recomendado).** El servidor baja el código directo del repositorio con Git (paso 6) y cada versión nueva llega con `git pull` (paso 13). En la PC de desarrollo solo prepara una USB con los archivos privados de la tabla de abajo; se copian una sola vez.
-- **B. El servidor no tiene internet.** Se prepara una copia limpia en la PC de desarrollo y se lleva completa en una USB (pasos de abajo).
+| Archivo | Para qué |
+| --- | --- |
+| `storage/app/plantillas/evaluacion-desempeno.docx` | El Word de la evaluación de desempeño |
+| `public/assets/membrete/logo.svg` y `pie.svg` | El membrete de las cartas |
+| `public/assets/carteles/banners/*` | Los banners de la cinta de avisos |
+| `public/assets/logos/*.png` (cuando existan) | Los logos de IMSS, Infonavit y Fonacot en Cartas |
 
-En ningún camino viajan el `.env` ni `database/database.sqlite` de desarrollo: el servidor tiene los suyos y empieza con su propia base vacía.
-
-### Camino B: copia limpia en una USB
-
-1. Haz commit de lo que se va a publicar y saca una copia limpia del repositorio. Así no viajan la base de datos de desarrollo, el `.env`, los logs ni las capturas de prueba:
-   ```bash
-   git clone /ruta/a/kioskoRH kioskoRH-publicar
-   cd kioskoRH-publicar/kiosko
-   composer install --no-dev --optimize-autoloader
-   ```
-   Si en esa PC no corre Composer, copia la carpeta `vendor/` de tu proyecto de desarrollo dentro de `kioskoRH-publicar/kiosko/`. Funciona igual; solo trae además las herramientas de desarrollo.
-
-2. Agrega los archivos que **no están en el repo** porque son material interno del cliente. En el camino A son los únicos que van en la USB, con estas mismas rutas:
-
-   | Archivo | Para qué |
-   | --- | --- |
-   | `storage/app/plantillas/evaluacion-desempeno.docx` | El Word de la evaluación de desempeño |
-   | `public/assets/membrete/logo.svg` y `pie.svg` | El membrete de las cartas |
-   | `public/assets/carteles/banners/*` | Los banners de la cinta de avisos |
-   | `public/assets/logos/*.png` (cuando existan) | Los logos de IMSS, Infonavit y Fonacot en Cartas |
-
-3. **No copies nunca** el `.env` ni `database/database.sqlite` de desarrollo.
-
-4. Lleva la carpeta `kiosko/` completa en la USB.
+**No copies nunca** el `.env` ni `database/database.sqlite` de desarrollo: el servidor tiene los suyos y empieza con su propia base vacía.
 
 ## 2. Instalar IIS
 
@@ -125,7 +106,7 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    php -m
    ```
    En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`.
-6. **Solo camino A:** instala Git (`Git-…-64-bit.exe`, siguiente, siguiente con las opciones de fábrica) y Composer (`Composer-Setup.exe`; cuando pregunte por PHP, elige `C:\PHP\php.exe`). Abre otra ventana de PowerShell y revisa:
+6. Instala Git (`Git-…-64-bit.exe`, siguiente, siguiente con las opciones de fábrica) y Composer (`Composer-Setup.exe`; cuando pregunte por PHP, elige `C:\PHP\php.exe`). Abre otra ventana de PowerShell y revisa:
    ```powershell
    git --version
    composer -V
@@ -149,19 +130,17 @@ En el **Administrador de IIS** (`inetmgr`):
 
    Los 300 segundos son para que una importación grande no se corte. El valor de fábrica es de 30.
 
-## 6. Copiar el proyecto y crear el sitio
+## 6. Bajar el proyecto y crear el sitio
 
-1. Pon el proyecto en `C:\inetpub\kioskoRH\kiosko`:
-   - **Camino A**, en PowerShell como administrador:
-     ```powershell
-     git clone https://github.com/AlejandroChavezA/kioskoRH.git C:\inetpub\kioskoRH
-     cd C:\inetpub\kioskoRH\kiosko
-     composer install --no-dev --optimize-autoloader
-     ```
-     Luego copia los archivos privados de la USB (paso 1) a las mismas rutas dentro de `C:\inetpub\kioskoRH\kiosko`.
-   - **Camino B:** crea la carpeta `C:\inetpub\kioskoRH` y copia ahí la carpeta `kiosko` de la USB.
+1. En PowerShell como administrador, baja el proyecto y sus librerías:
+   ```powershell
+   git clone https://github.com/AlejandroChavezA/kioskoRH.git C:\inetpub\kioskoRH
+   cd C:\inetpub\kioskoRH\kiosko
+   composer install --no-dev --optimize-autoloader
+   ```
+   Luego copia los archivos privados de la USB (paso 1) a las mismas rutas dentro de `C:\inetpub\kioskoRH\kiosko`.
 
-   En los dos casos debe quedar `C:\inetpub\kioskoRH\kiosko\artisan`, `C:\inetpub\kioskoRH\kiosko\public\index.php`, etc. Lo demás del repositorio (`maquetas`, `docs`) no se publica: el sitio solo ve `kiosko\public`.
+   Debe quedar `C:\inetpub\kioskoRH\kiosko\artisan`, `C:\inetpub\kioskoRH\kiosko\public\index.php`, etc. Lo demás del repositorio (`maquetas`, `docs`) no se publica: el sitio solo ve `kiosko\public`.
 2. En PowerShell como administrador:
    ```powershell
    Import-Module WebAdministration
@@ -297,7 +276,7 @@ El `.env` del respaldo tiene la llave de la instalación y los datos de la empre
 
 ## 13. Publicar una versión nueva
 
-**Camino A (con Git).** En PowerShell como administrador:
+En PowerShell como administrador:
 
 ```powershell
 cd C:\inetpub\kioskoRH\kiosko
@@ -310,21 +289,6 @@ php artisan up
 ```
 
 `git pull` trae lo que esté en la rama `main` del repositorio, así que corre esto solo cuando lo que hay ahí ya esté probado. No toca el `.env`, la base, `storage` ni los archivos privados, porque Git no los conoce. No edites archivos del proyecto directo en el servidor: `git pull` se negaría a actualizar (ver el paso 14).
-
-**Camino B (con USB).** Prepara la carpeta como en el paso 1 y, en el servidor:
-
-```powershell
-cd C:\inetpub\kioskoRH\kiosko
-php artisan down            # los kioscos muestran "en mantenimiento"
-```
-
-Copia encima los archivos nuevos **menos** `.env`, `database\` y `storage\`. Luego:
-
-```powershell
-php artisan migrate --force
-php artisan optimize
-php artisan up
-```
 
 ## 14. Si algo falla
 
