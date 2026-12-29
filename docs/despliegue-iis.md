@@ -292,13 +292,64 @@ Luego corre estos comandos **uno por uno, no los pegues juntos**: el tercero hac
 
 **Cada vez que cambies el `.env`, vuelve a correr `php artisan optimize`.** Si no, el sistema sigue con la configuración anterior.
 
-No corras `UsuarioPruebaSeeder`: los usuarios de prueba son solo para desarrollo, y en producción el comando se niega a correr.
+Para hacer pruebas antes de cargar datos reales, ve "Usuarios de prueba" en el paso 10.
 
 ## 10. Probar
 
 1. En el servidor, abre `http://localhost/` (kiosco) y `http://localhost/admin` (panel). Entra al panel con el super admin.
 2. En el panel, **Importar datos**: sube la plantilla y luego el Excel de saldos de vacaciones.
 3. Desde otra PC de la red, abre `http://IP-DEL-SERVIDOR/` (la IP sale con `ipconfig`). La regla de firewall del puerto 80 se crea sola al instalar IIS. Si no abre, revisa que la red de esa PC esté como **Privada** y no como Pública.
+
+### Usuarios de prueba (opcional)
+
+Para probar el kiosco sin datos reales se pueden crear cinco empleados ficticios. **Solo antes de cargar empleados reales:** sus claves son públicas, están en el repositorio.
+
+**Crearlos.** En PowerShell como administrador:
+
+```powershell
+cd C:\inetpub\kioskoRH\kiosko
+php artisan optimize:clear
+$env:APP_ENV = 'local'
+php artisan db:seed --class=UsuarioPruebaSeeder
+Remove-Item Env:APP_ENV
+php artisan tinker --execute="echo App\Models\User::whereIn('usuario', ['prueba', 'rh.prueba'])->delete();"
+php artisan optimize
+```
+
+- El comando se niega a correr en producción; `$env:APP_ENV` lo permite solo esa vez. No hay que cambiar el `.env`.
+- También crea dos usuarios del panel (`prueba` y `rh.prueba`) con contraseña pública. La línea de `tinker` los borra enseguida y debe mostrar `2`. Al panel entra con tu super admin.
+- **No lo corras si tu super admin se llama `prueba` o `rh.prueba`:** lo borraría.
+
+En el kiosco, el NSS es el mismo dígito 11 veces:
+
+| Número | NSS | Para probar |
+| --- | --- | --- |
+| `111111` | `11111111111` | Empleado con 9,5 días de vacaciones |
+| `222222` | `22222222222` | Empleado con medio día: permiso sin goce |
+| `333333` | `33333333333` | Jefe de `111111`: aprueba sus solicitudes |
+| `444444` | `44444444444` | Jefe de `222222` y `555555` |
+| `555555` | `55555555555` | Perfil caseta |
+
+**Quitarlos.** Se empieza con una base nueva, y así también se van las solicitudes de prueba. **Esto vacía el sistema: no lo hagas si ya hay empleados reales.**
+
+```powershell
+cd C:\inetpub\kioskoRH\kiosko
+Stop-WebAppPool KioskoRH
+Start-Sleep 5
+New-Item -ItemType Directory -Force C:\Respaldos\pruebas
+Move-Item database\database.sqlite* C:\Respaldos\pruebas
+New-Item database\database.sqlite -ItemType File
+php artisan migrate --force
+Start-WebAppPool KioskoRH
+```
+
+Después vuelve a crear tu super admin, que también estaba en esa base:
+
+```powershell
+php artisan panel:super-admin
+```
+
+La base de pruebas queda guardada en `C:\Respaldos\pruebas`.
 
 ## 11. Las terminales del kiosco
 
