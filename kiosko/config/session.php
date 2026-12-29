@@ -18,7 +18,9 @@ return [
     |
     */
 
-    'driver' => env('SESSION_DRIVER', 'database'),
+    // archivos (storage/framework/sessions) y no la base: cada petición guarda la sesión, y con SQLite eso formaba fila
+    // con las escrituras de verdad (sobre todo mientras RH publica un Excel)
+    'driver' => env('SESSION_DRIVER', 'file'),
 
     /*
     |--------------------------------------------------------------------------

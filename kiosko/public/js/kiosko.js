@@ -101,8 +101,9 @@
   // ---------- Login ----------
   // numero → nss (el NSS es la contraseña por decisión del cliente)
   const PASOS_LOGIN = {
-    numero: { largo: DIGITOS_NUM, oculto: false, titulo: "Ingresa tu número de empleado", sub: "Utiliza el teclado en pantalla.", campo: "Número de empleado", ok: "Continuar", min: 1 },
-    nss: { largo: 11, oculto: true, titulo: "Ingresa tu número de seguro social", sub: "Son 11 dígitos. Vienen en tu credencial del IMSS o en tu recibo de nómina.", campo: "Número de seguro social", ok: "Entrar", min: 11, auto: true },
+    // los dos pasos: el logo de VByte arriba y una sola línea de ayuda (ayuda), sin título (cliente, dic. 2026)
+    numero: { largo: DIGITOS_NUM, oculto: false, titulo: "", sub: "", ayuda: "Tu número de empleado aparece en tu gafete.", campo: "Número de empleado", ok: "Continuar", min: 1 },
+    nss: { largo: 11, oculto: true, titulo: "", sub: "", ayuda: "Tu NSS viene en tu credencial del IMSS o en tu recibo.", campo: "Número de seguro social", ok: "Entrar", min: 11, auto: true },
   };
   const CAMPO_PASO = { numero: "emp", nss: "nss" };
   const ATRAS = { nss: "numero" };
@@ -126,13 +127,13 @@
     $("#s-login").dataset.paso = st.paso;   // el logo cambia de lugar según el paso (CSS)
     const c = $("#casillas"); c.className = "casillas num" + (p.largo > 8 ? " nss" : "");
     c.innerHTML = casillas(valor, p.largo, p.oculto);
-    $("#login-titulo").textContent = p.titulo;
-    $("#login-sub").textContent = p.sub;
+    $("#login-titulo").textContent = p.titulo; $("#login-titulo").hidden = !p.titulo;
+    $("#login-sub").textContent = p.sub; $("#login-sub").hidden = !p.sub;
     $("#campo-titulo").textContent = p.campo;
     const conNombre = st.paso !== "numero" && st.quien;
     $("#login-quien").hidden = !conNombre;
     if (conNombre) { $("#login-quien b").textContent = st.quien; $("#login-quien span.num").textContent = `No. ${st.emp}`; }
-    $("#ayuda-gafete").hidden = st.paso !== "numero";
+    $("#ayuda-login-txt").textContent = p.ayuda;
     okLogin.textContent = st.ocupado ? "Un momento…" : p.ok;
     okLogin.disabled = st.ocupado || valor.length < p.min;
   }
@@ -267,6 +268,7 @@
       if (st.vModo !== modo) { st.vModo = modo; st.dias = []; st.ini = st.fin = null; st.vStep = "elegir"; st.firma = ""; st.enviada = null; }
     }
     document.body.dataset.ruta = cal ? "vacaciones" : r === "login" || PANTALLAS[r] ? r : "inicio";
+    $("#btn-inicio").disabled = document.body.dataset.ruta === "inicio";   // ya estás en Inicio: gris, no hace nada (usuario, dic. 2026)
     $("#s-login").classList.toggle("on", r === "login");
     $("#s-app").classList.toggle("on", r !== "login");
     if (r === "login") { pintarLogin(); st.cinta = false; detenerCinta(); return; }
@@ -394,11 +396,31 @@
   // los días de una solicitud del servidor (las de antes no traen la lista: van del primero al último)
   const diasSol = s => s.fechas?.length ? textoDias(s.fechas, s.seguidos) : rangoCorto(dia(s.inicio), dia(s.fin));
   const nDias = n => `${n} ${n === 1 ? "día" : "días"}`;
+  // el siguiente día que trabajas después de `fin`: se salta descansos, festivos y días bloqueados, igual que el servidor
+  // (no usa tipoDia porque fuera del rango que se puede pedir todo es "pasado" y no terminaría nunca)
+  const trabaja = d => LABORABLES.has(d.getDay() || 7) && !FESTIVOS[clave(d)] && !BLOQUEADOS[clave(d)];
   function regreso(fin) {
-    const d = new Date(fin); d.setDate(d.getDate() + 1);
-    while (tipoDia(d) !== "laboral") d.setDate(d.getDate() + 1);
+    const d = new Date(fin);
+    for (let i = 0; i < 60; i++) { d.setDate(d.getDate() + 1); if (trabaja(d)) break; }
     return d;
   }
+  // los días en tramos seguidos, cada uno con el día que regresas a trabajar (usuario, dic. 2026):
+  // 12, 13 y 21 ene → 12–13 ene, regresas el 14; 21 ene, regresas el 22
+  function tramos(fechas) {
+    const r = [];
+    for (const d of fechas.map(f => typeof f === "string" ? dia(f) : f).sort((a, b) => a - b)) {
+      const g = r.at(-1);
+      if (g && mismo(regreso(g.dias.at(-1)), d)) g.dias.push(d); else r.push({ dias: [d] });
+    }
+    return r.map(g => ({ ...g, regreso: regreso(g.dias.at(-1)) }));
+  }
+  // ": 2–4 feb" o, si no van seguidos, " en 2 periodos: 12–13 ene y 21 ene"
+  function periodosTxt(fechas, seguidos) {
+    const tr = seguidos ? [] : tramos(fechas);
+    return tr.length > 1 ? ` en ${tr.length} periodos: ${yJunta(tr.map(g => textoDias(g.dias)))}` : `: ${textoDias(fechas, seguidos)}`;
+  }
+  // "el jueves 14 de enero y el viernes 22 de enero"
+  const regresosTxt = fechas => yJunta(tramos(fechas).map(g => `el ${largo(g.regreso)}`));
   const largo = d => fmt(d, { weekday: "long", day: "numeric", month: "long" });
   function rangoCorto(a, b) {
     if (mismo(a, b)) return fmt(a, { day: "numeric", month: "short" }).replace(".", "");
@@ -484,6 +506,34 @@
     return `<button class="ts fila-ts" data-ir="mis-vacaciones"><span class="ts-cab">${cuando}<span>${detalle}</span>${etqSinGoce(s)}</span><span class="estado ${ESTADO_CLS[s.estado] || "espera"}">${marca}${t(s.estado_nombre)}</span></button>`;
   }
 
+  // ---- Calendario de un mes (componente): lo usan Vacaciones y los permisos por horas (llegar tarde / salir temprano) ----
+  // mes: día 1 del mes que se ve; min/max: día 1 del primer y del último mes al que llevan las flechas (data-mes="-1"/"1");
+  // celda(d) → { cls: [...], etiqueta, off, attrs }; arriba: lo que va antes del mes (los pasos); leyenda: sus <span>.
+  function calendarioMes({ mes, min, max, celda, arriba = "", leyenda = "" }) {
+    const y = mes.getFullYear(), m = mes.getMonth();
+    const hueco = (new Date(y, m, 1).getDay() + 6) % 7, diasMes = new Date(y, m + 1, 0).getDate();   // la semana inicia en lunes
+    let celdas = '<span class="dia vacio"></span>'.repeat(hueco);
+    for (let n = 1; n <= diasMes; n++) {
+      const d = new Date(y, m, n), c = celda(d);
+      celdas += `<button class="${["dia", ...c.cls].join(" ")}" ${c.attrs || ""} ${c.off ? "disabled" : ""} aria-label="${largo(d)}${c.etiqueta ? ", " + c.etiqueta : ""}">${n}${c.etiqueta ? `<small>${c.etiqueta}</small>` : ""}</button>`;
+    }
+    return `<section class="panel cal" aria-label="Calendario">
+        ${arriba}
+        <div>
+          <div class="cal-cab">
+            <h2>${fmt(mes, { month: "long", year: "numeric" })}</h2>
+            <div class="cal-flechas">
+              <button class="flecha" data-mes="-1" aria-label="Mes anterior" ${mes <= min ? "disabled" : ""}><svg><use href="#i-izq"/></svg></button>
+              <button class="flecha" data-mes="1" aria-label="Mes siguiente" ${mes >= max ? "disabled" : ""}><svg><use href="#i-der"/></svg></button>
+            </div>
+          </div>
+          <div class="semana" style="margin-top:14px">${["lun", "mar", "mié", "jue", "vie", "sáb", "dom"].map(x => `<span>${x}</span>`).join("")}</div>
+        </div>
+        <div class="dias">${celdas}</div>
+        <div class="cal-leyenda">${leyenda}</div>
+      </section>`;
+  }
+
   function pintarVac() {
     const v = $("#v-vacaciones");
     if (!st.vac && st.vStep === "elegir") { v.innerHTML = `<section class="panel panel-pad" style="grid-column: 1 / -1"><p class="sub">Cargando tu calendario…</p></section>`; return; }
@@ -494,14 +544,10 @@
 
     const sel = seleccion();
     const y = st.mes.getFullYear(), m = st.mes.getMonth();
-    const primero = new Date(y, m, 1), diasMes = new Date(y, m + 1, 0).getDate();
-    const hueco = (primero.getDay() + 6) % 7; // semana inicia en lunes
     const pedidos = diasPedidos();
-    let celdas = "";
-    for (let i = 0; i < hueco; i++) celdas += '<span class="dia vacio"></span>';
-    for (let n = 1; n <= diasMes; n++) {
-      const d = new Date(y, m, n), t = tipoDia(d), k = clave(d);
-      const cls = ["dia", t];
+    const celda = d => {
+      const t = tipoDia(d), k = clave(d);
+      const cls = [t];
       if (mismo(d, HOY)) cls.push("hoy");
       let etiqueta = "";
       if (t === "festivo") etiqueta = FESTIVOS[k];
@@ -514,8 +560,8 @@
       else if (!porDia() && sel && d >= sel.ini && d <= sel.fin) cls.push("rango");
       // por día solo se tocan días que trabaja; por periodo, cualquiera desde mañana (como antes)
       const off = (porDia() ? t !== "laboral" : t === "pasado") || mismo(d, HOY) || !!ped;
-      celdas += `<button class="${cls.join(" ")}" data-dia="${k}" ${off ? "disabled" : ""} aria-label="${largo(d)}${etiqueta ? ", " + etiqueta : ""}">${n}${etiqueta ? `<small>${etiqueta}</small>` : ""}</button>`;
-    }
+      return { cls, etiqueta, off, attrs: `data-dia="${k}"` };
+    };
 
     const disp = disponibles();   // null: sin saldo cargado, no se limita
     const solo = soloSinGoce();
@@ -551,27 +597,11 @@
     }
 
     v.innerHTML = `
-      <section class="panel cal" aria-label="Calendario">
-        ${pasos(1, sinGoce || solo ? PASOS_SIN_GOCE : PASOS_VAC)}
-        <div>
-          <div class="cal-cab">
-            <h2>${fmt(st.mes, { month: "long", year: "numeric" })}</h2>
-            <div class="cal-flechas">
-              <button class="flecha" id="mes-ant" aria-label="Mes anterior" ${st.mes <= MES_MIN ? "disabled" : ""}><svg><use href="#i-izq"/></svg></button>
-              <button class="flecha" id="mes-sig" aria-label="Mes siguiente" ${st.mes >= MES_MAX ? "disabled" : ""}><svg><use href="#i-der"/></svg></button>
-            </div>
-          </div>
-          <div class="semana" style="margin-top:14px">${["lun","mar","mié","jue","vie","sáb","dom"].map(s => `<span>${s}</span>`).join("")}</div>
-        </div>
-        <div class="dias">${celdas}</div>
-        <div class="cal-leyenda">
-          <span><i class="l-sel"></i>Tu selección</span>
+      ${calendarioMes({ mes: st.mes, min: MES_MIN, max: MES_MAX, celda, arriba: `${pasos(1, sinGoce || solo ? PASOS_SIN_GOCE : PASOS_VAC)}`, leyenda: `<span><i class="l-sel"></i>Tu selección</span>
           ${Object.values(pedidos).some(p => p.tipo === "proceso") ? '<span><i class="l-proc"></i>En proceso</span>' : ""}
           ${Object.values(pedidos).some(p => p.tipo === "aprobado") ? '<span><i class="l-apr"></i>Aprobada</span>' : ""}
           <span><i class="l-fest"></i>Festivo: no se descuenta</span>
-          ${Object.keys(BLOQUEADOS).length ? '<span><i class="l-bloq"></i>No se autorizan vacaciones</span>' : ""}
-        </div>
-      </section>
+          ${Object.keys(BLOQUEADOS).length ? '<span><i class="l-bloq"></i>No se autorizan vacaciones</span>' : ""}` })}
       <aside class="panel lado vac-lado" aria-label="Tu saldo y tus solicitudes">
         <div>
           <h3>${solo ? "Tus vacaciones" : "Tu saldo"}</h3>
@@ -598,8 +628,7 @@
       </aside>`;
 
     $$("[data-dia]", v).forEach(b => b.addEventListener("click", () => tocarDia(b.dataset.dia)));
-    $("#mes-ant", v).addEventListener("click", () => { st.mes = new Date(y, m - 1, 1); pintarVac(); });
-    $("#mes-sig", v).addEventListener("click", () => { st.mes = new Date(y, m + 1, 1); pintarVac(); });
+    $$("[data-mes]", v).forEach(b => b.addEventListener("click", () => { st.mes = new Date(y, m + +b.dataset.mes, 1); pintarVac(); }));
     $("#a-revisar", v)?.addEventListener("click", () => { st.vTipo = "vacaciones"; st.vStep = "confirmar"; st.firma = ""; pintarVac(); });
     $("#a-sin-goce", v)?.addEventListener("click", () => { st.vTipo = "sin_goce"; st.vStep = "sin-goce"; st.firma = ""; pintarVac(); });
     $("#limpiar", v)?.addEventListener("click", () => { st.dias = []; st.ini = st.fin = null; pintarVac(); });
@@ -638,7 +667,7 @@
               ${pt.con ? `<div class="eleccion"><span class="chico">Vacaciones (se pagan)</span><span class="grande">${textoDias(pt.vacDias)}: ${nDias(pt.con)}</span></div>` : ""}
               <div class="eleccion falta"><span class="chico">Sin goce de sueldo (no se pagan)</span><span class="grande">${textoDias(pt.sgDias)}: ${nDias(pt.sg)}</span></div>
             </div>
-            <p class="sg-regreso">${sel.seguidos ? "Regresas" : "Después de tu último día, regresas"} a laborar el <b>${largo(regreso(sel.fin))}</b>.</p>
+            <p class="sg-regreso">Regresas a laborar ${yJunta(tramos(sel.fechas).map((g, _, a) => `el <b>${largo(g.regreso)}</b>${a.length > 1 ? ` (después del ${textoDias(g.dias)})` : ""}`))}.</p>
           </div>
           <div class="sg-implica">
             <h3>Qué significa</h3>
@@ -660,21 +689,25 @@
 
   function pintarConfirmar(v) {
     const sel = seleccion(), sg = st.vTipo === "sin_goce", pt = partir(sel);
+    // días que no van seguidos: que quede claro que son periodos separados y que en medio se trabaja (usuario, dic. 2026)
+    const tr = sel.seguidos ? [] : tramos(sel.fechas), periodos = tr.length > 1;
     v.innerHTML = `
       <section class="panel revisar" style="grid-column: 1 / -1">
         ${pasos(sg ? 3 : 2, pasosTipo())}
         <div class="revisar-cuerpo">
           <div class="resumen">
             <h2>${soloSinGoce() ? "Revisa tu permiso" : "Revisa tu solicitud"}</h2>
+            ${periodos ? `<p class="sg-lead">Pediste <b>${tr.length} periodos separados</b>. Entre uno y otro vienes a trabajar.</p>` : ""}
             <div class="renglones">
               ${sel.n === 1 ? `<div class="renglon"><span>Día</span><b>${largo(sel.ini)}</b></div>`
                 : sel.seguidos ? `<div class="renglon"><span>Primer día</span><b>${largo(sel.ini)}</b></div>
               <div class="renglon"><span>Último día</span><b>${largo(sel.fin)}</b></div>`
-                : `<div class="renglon"><span>Días que solicitas</span><b>${textoDias(sel.fechas, false)}</b></div>`}
-              <div class="renglon"><span>Regresas</span><b>${largo(regreso(sel.fin))}</b></div>
+                : ""}
+              ${periodos ? tr.map((g, i) => `<div class="renglon"><span>Periodo ${i + 1}</span><b>${textoDias(g.dias)} (${nDias(g.dias.length)})<small>Regresas el ${largo(g.regreso)}</small></b></div>`).join("")
+                : `<div class="renglon"><span>Regresas</span><b>${largo(regreso(sel.fin))}</b></div>`}
               ${sg ? `${pt.con ? `<div class="renglon"><span>Vacaciones</span><b class="num">${nDias(pt.con)} (${textoDias(pt.vacDias)})</b></div>` : ""}
               <div class="renglon"><span>Sin goce de sueldo</span><b class="num">${nDias(pt.sg)} (${textoDias(pt.sgDias)})</b></div>`
-              : `<div class="renglon"><span>Días</span><b class="num">${sel.n}</b></div>`}
+              : `<div class="renglon"><span>${periodos ? "Días en total" : "Días"}</span><b class="num">${sel.n}</b></div>`}
               ${disponibles() === null ? "" : soloSinGoce() ? `<div class="renglon"><span>Tus vacaciones</span><b class="num">${fmtDias(Math.max(0, disponibles()))} días, no cambian</b></div>`
                 : `<div class="renglon"><span>Te quedan</span><b class="num">${fmtDias(Math.max(0, disponibles()) - pt.con)} días</b></div>`}
               <div class="renglon"><span>${soloSinGoce() ? "Lo aprueba" : "La aprueba"}</span><b>${st.vac?.jefe ? `${t(st.vac.jefe)}, tu jefe` : "RH"}</b></div>
@@ -755,7 +788,7 @@
       return;
     }
     const que = e.tipo === "mixta" ? `Vacaciones: ${textoDias(e.fechas.slice(0, e.con))}, ${nDias(e.con)}. Sin goce de sueldo: ${textoDias(e.fechas.slice(e.con))}, ${nDias(e.sg)}.`
-      : `${sg ? "Permiso sin goce de sueldo" : "Vacaciones"}: ${textoDias(e.fechas, e.seguidos)}, ${nDias(e.dias)}.`;
+      : `${sg ? "Permiso sin goce de sueldo" : "Vacaciones"}${periodosTxt(e.fechas, e.seguidos)}, ${nDias(e.dias)}.`;
     v.innerHTML = `
       <section class="panel listo creada anim" style="grid-column: 1 / -1">
         <span class="folio-esquina">Folio <b class="num">${t(e.folio)}</b></span>
@@ -768,7 +801,7 @@
             : `RH ${sg ? "lo" : "la"} tiene que revisar y aprobar.`}</p>
           <p class="ca-nota">Mientras no ${sg ? "lo" : "la"} apruebe${e.jefe ? "" : "n"}, esos días tienes que venir a trabajar.</p>
         </div>
-        <p class="creada-dato">${que}${e.regreso ? ` Regresarías el ${largo(dia(e.regreso))}.` : ""}</p>
+        <p class="creada-dato">${que}${e.fechas?.length ? ` Regresarías ${regresosTxt(e.fechas)}.` : e.regreso ? ` Regresarías el ${largo(dia(e.regreso))}.` : ""}</p>
         ${st.cancelarSol === e.id ? confirmarCancelar(sg ? "este permiso" : "esta solicitud", sg) : `
         <div class="acciones">
           <button class="boton" id="fin-inicio"><svg><use href="#i-casa"/></svg>Volver al inicio</button>
@@ -853,14 +886,15 @@
   // Cartas: el empleado elige el trámite ("Carta para la VISA"); en el servidor cada trámite cae en una de las
   // tres constancias del cliente (App\Support\Cartas, mismas claves). Todas las imprime RH por tandas
   // en su oficina: aquí solo se pide y se recibe un folio.
+  // logo: el de la institución, en public/assets/logos/<logo>.png (usuario, dic. 2026). Si el archivo no está, se ve el ícono.
+  // La carta para alta se quitó (cliente, dic. 2026).
   const CARTAS = [
-    { id: "fonacot", pre: "Carta para", n: "Fonacot", ic: "i-moneda" },
-    { id: "infonavit", pre: "Carta para", n: "Infonavit", ic: "i-casa" },
+    { id: "fonacot", pre: "Carta para", n: "Fonacot", ic: "i-moneda", logo: "fonacot" },
+    { id: "infonavit", pre: "Carta para", n: "Infonavit", ic: "i-casa", logo: "infonavit" },
     { id: "guarderia", pre: "Carta para", n: "Guardería", ic: "i-libro" },
-    { id: "imss", pre: "Carta para", n: "IMSS", ic: "i-salud" },
+    { id: "imss", pre: "Carta para", n: "IMSS", ic: "i-salud", logo: "imss" },
     { id: "escuela", pre: "Carta para", n: "Escuela", ic: "i-birrete" },
     { id: "viaje", pre: "Carta para", n: "Permiso de viaje", ic: "i-maleta" },
-    { id: "alta", pre: "Carta para", n: "Alta", ic: "i-signo-mas" },
     { id: "vac-guarderia", pre: "Carta para", n: "Vacaciones de guardería", ic: "i-sol" },
     { id: "visa", pre: "Carta para", n: "VISA", ic: "i-gafete" },
     { id: "salario", pre: "Carta", n: "Con salario", ic: "i-dinero" },
@@ -894,7 +928,7 @@
           <p>RH imprime tu carta y la recoges en su oficina.</p>
         </div>
         <div class="tramites">${CARTAS.map(x => `
-          <button class="tramite" data-carta="${x.id}">${pendiente(x.id) ? '<span class="insignia">En RH</span>' : ""}<span class="canal-ic">${ico(x.ic)}</span><span class="tramite-txt"><small>${x.pre}</small><b>${x.n}</b></span></button>`).join("")}</div>
+          <button class="tramite" data-carta="${x.id}">${pendiente(x.id) ? '<span class="insignia">En RH</span>' : ""}<span class="canal-ic${x.logo ? " con-logo" : ""}">${x.logo ? `<img src="assets/logos/${x.logo}.png" alt="" onerror="this.remove()">` : ""}${ico(x.ic)}</span><span class="tramite-txt"><small>${x.pre}</small><b>${x.n}</b></span></button>`).join("")}</div>
         <div class="cartas-pie">
           <div class="mis-cartas">${recientes.map(c => `<span class="mi-carta ${c.estado === "impresa" ? "lista" : ""}"><b>${t(c.carta)}</b>${t(c.estado_nombre)}</span>`).join("")}</div>
           <button class="boton claro chico" data-ir="problema" data-cat="datos">${ico("i-chat")}Reportar un dato incorrecto</button>
@@ -1100,7 +1134,8 @@
       </div>`;
     }).join("")}</div>`;
 
-    v.innerHTML = `<div class="dos ancho-der"><section class="panel panel-pad rep-izq${p.paso === 3 ? " rep-confirmar" : ""}">${izq}</section><section class="panel panel-pad">${der}</section></div>`;
+    // con muchos reportes solo se desplaza la lista de la derecha; los temas de la izquierda se quedan fijos (usuario, dic. 2026)
+    v.innerHTML = `<div class="dos ancho-der der-desplaza"><section class="panel panel-pad rep-izq${p.paso === 3 ? " rep-confirmar" : ""}">${izq}</section><section class="panel panel-pad">${der}</section></div>`;
     v.onclick = e => {
       let b;
       if ((b = cerca(e, "[data-tema]"))) st.prob = nuevoProb(2, b.dataset.tema);
@@ -1180,6 +1215,7 @@
   st.permiso = null;
   // Llegar tarde y salir temprano (permiso por horas): día → hora → motivo, y lo aprueba su jefe directo.
   // Las horas salen de su horario: cada media hora después de su entrada o antes de su salida (/kiosko/api/permisos).
+  // El día se toca en un calendario y la hora se pone en una ventana con ruedas, como la de los iPhone (usuario, dic. 2026).
   const HORAS_TIPOS = ["llegar_tarde", "salir_temprano"];
   const PASOS_PH = ["Día", "Hora", "Confirmar"];
   const PH_CLS = { con_jefe: "espera", aprobado: "ok", rechazado: "no" };
@@ -1198,6 +1234,102 @@
     return w.charAt(0).toUpperCase() + w.slice(1);
   };
   const cuandoPh = (tarde, hora, min) => hora ? `a las ${hora} (${durTxt(min)} ${tarde ? "tarde" : "antes"})` : `${durTxt(min)} ${tarde ? "tarde" : "antes"}`;
+  // horas de un día en orden de reloj: llegar tarde va de la entrada en adelante; salir temprano, de la más temprana a la salida
+  const horasPh = (d, p) => [...((d.opciones[p.tipo] || []).find(x => x.fecha === p.fecha)?.horas || [])]
+    .sort((a, b) => p.tipo === "llegar_tarde" ? a.minutos - b.minutos : b.minutos - a.minutos);
+  // calendario del permiso: el mismo componente de Vacaciones (calendarioMes). Solo se tocan los días que manda el servidor;
+  // los demás se pintan como en Vacaciones (festivo, descanso o gris).
+  function calPh(p, dias) {
+    const opc = Object.fromEntries(dias.map(x => [x.fecha, x]));
+    const mesDe = d => new Date(d.getFullYear(), d.getMonth(), 1);
+    const min = mesDe(HOY), max = mesDe(dia(dias[dias.length - 1].fecha));
+    p.mes ||= mesDe(dia(p.fecha || dias.find(x => !x.ocupado)?.fecha || dias[0].fecha));
+    const celda = d => {
+      const k = clave(d), o = opc[k], cls = [];
+      let etiqueta = "";
+      if (o?.ocupado) { cls.push("pedido", "proceso"); etiqueta = "Ya lo pediste"; }
+      else if (o) { if (p.fecha === k) cls.push("extremo"); }
+      else {
+        const tipo = st.vac ? tipoDia(d) : "pasado";
+        if (tipo === "festivo") { cls.push("festivo"); etiqueta = FESTIVOS[k]; }
+        else if (tipo === "descanso" && k >= clave(HOY)) { cls.push("descanso"); etiqueta = "descanso"; }
+        else cls.push("pasado");
+      }
+      if (mismo(d, HOY)) { cls.push("hoy"); etiqueta ||= "hoy"; }
+      return { cls, etiqueta, off: !o || !!o.ocupado, attrs: o && !o.ocupado ? `data-ph-fecha="${k}"` : "" };
+    };
+    const enMes = f => dia(f).getMonth() === p.mes.getMonth();
+    const leyenda = `<span><i class="l-sel"></i>Tu selección</span>
+      ${dias.some(x => x.ocupado && enMes(x.fecha)) ? '<span><i class="l-proc"></i>Ya lo pediste</span>' : ""}
+      ${st.vac && Object.keys(FESTIVOS).some(f => enMes(f) && f >= clave(HOY)) ? '<span><i class="l-fest"></i>Festivo</span>' : ""}`;
+    return calendarioMes({ mes: p.mes, min, max, celda, arriba: pasos(p.paso, PASOS_PH), leyenda });
+  }
+  // ventana de la hora, con ruedas que se deslizan como las del iPhone: horas y minutos. Sin horario conocido (solo
+  // se elige cuánto tiempo) es una sola rueda con la duración.
+  function ventanaPh(p, d, tarde) {
+    const horas = horasPh(d, p), conHora = horas.length && horas.every(h => h.hora);
+    // abre en lo que ya eligió o, la primera vez, en lo más corto: media hora tarde o media hora antes
+    const sel = horas.find(h => h.minutos === p.minutos) || horas.reduce((m, h) => h.minutos < m.minutos ? h : m, horas[0]);
+    const rueda = (tipo, vals, actual, txt = x => x) => `<div class="rueda${tipo === "d" ? " dur" : ""}" data-rueda="${tipo}">${vals.map(x => `<button data-v="${x}" class="${String(x) === String(actual) ? "on" : ""}" tabindex="-1">${txt(x)}</button>`).join("")}</div>`;
+    let ruedas;
+    if (conHora) {
+      const hs = [...new Set(horas.map(h => h.hora.split(":")[0]))], ms = [...new Set(horas.map(h => h.hora.split(":")[1]))].sort();
+      const [sh, sm] = sel.hora.split(":");
+      ruedas = `${rueda("h", hs, sh)}<span class="ruedas-sep">:</span>${rueda("m", ms, sm)}`;
+    } else ruedas = rueda("d", horas.map(h => h.minutos), sel?.minutos, durTxt);
+    return `<div class="cartel-abierto ph-modal" id="ph-modal" role="dialog" aria-modal="true" aria-labelledby="ph-modal-t">
+        <div class="ph-hora-caja">
+          <h2 id="ph-modal-t">¿A qué hora vas a ${tarde ? "llegar" : "salir"}?</h2>
+          <p class="ph-nota">${etiquetaDia(p.fecha)}, ${diaCorto(p.fecha)}${d.horario ? `. Tu horario es de ${t(d.horario)}` : ""}</p>
+          <div class="ruedas"><span class="ruedas-banda" aria-hidden="true"></span>${ruedas}</div>
+          <p class="ph-dur" id="ph-dur" aria-live="polite"></p>
+          <div class="acciones-fila">
+            <button class="boton claro" data-ph-paso="1">Cancelar</button>
+            <button class="boton" id="ph-hora-ok">Continuar</button>
+          </div>
+        </div>
+      </div>`;
+  }
+  // mueve las ruedas: la fila del centro es la elegida. Al soltar, si esa hora no existe (por ejemplo 6:00 cuando
+  // entras a las 6:00), las ruedas se van solas a la hora válida más cercana.
+  function iniciarRuedas(v, p, d, tarde) {
+    const modal = $("#ph-modal", v);
+    if (!modal) return;
+    const horas = horasPh(d, p), ruedas = $$(".rueda", modal);
+    const fila = r => r.firstElementChild?.offsetHeight || 60;
+    const centro = r => r.children[Math.max(0, Math.min(r.children.length - 1, Math.round(r.scrollTop / fila(r))))];
+    const ir = (r, b, suave) => b && r.scrollTo({ top: [...r.children].indexOf(b) * fila(r), behavior: suave && !reducir ? "smooth" : "auto" });
+    const busca = (r, val) => [...r.children].find(x => x.dataset.v === val);
+    const actual = () => {
+      if (ruedas[0].dataset.rueda === "d") return horas.find(h => String(h.minutos) === centro(ruedas[0]).dataset.v);
+      return horas.find(h => h.hora === `${centro(ruedas[0]).dataset.v}:${centro(ruedas[1]).dataset.v}`);
+    };
+    const marcar = r => { const b = centro(r); [...r.children].forEach(x => x.classList.toggle("on", x === b)); };
+    const pintar = () => {
+      ruedas.forEach(marcar);
+      const h = actual();
+      if (!h) return;
+      p.minutos = h.minutos;
+      $("#ph-dur", modal).innerHTML = h.hora ? `${tarde ? "Llegas" : "Sales"} a las <b class="num">${t(h.hora)}</b>: ${durTxt(h.minutos)} ${tarde ? "tarde" : "antes"}` : `<b>${durTxt(h.minutos)}</b> ${tarde ? "tarde" : "antes"}`;
+    };
+    const ajustar = () => {
+      if (ruedas.length === 2 && !actual()) {
+        const meta = +centro(ruedas[0]).dataset.v * 60 + +centro(ruedas[1]).dataset.v;
+        const dist = h => { const [a, b] = h.hora.split(":").map(Number), x = Math.abs(a * 60 + b - meta); return Math.min(x, 1440 - x); };
+        const [bh, bm] = horas.reduce((m, h) => dist(h) < dist(m) ? h : m, horas[0]).hora.split(":");
+        ir(ruedas[0], busca(ruedas[0], bh), true); ir(ruedas[1], busca(ruedas[1], bm), true);
+      }
+      pintar();
+    };
+    ruedas.forEach(r => {
+      ir(r, r.querySelector(".on") || r.firstElementChild, false);
+      let espera;
+      r.addEventListener("scroll", () => { marcar(r); clearTimeout(espera); espera = setTimeout(ajustar, 140); }, { passive: true });
+      // tocar una hora de arriba o de abajo la sube al centro
+      r.addEventListener("click", e => { const b = e.target.closest("button"); if (b) { e.stopPropagation(); ir(r, b, true); } });
+    });
+    pintar();
+  }
   const filaPermiso = r => `<div class="ticket dato-sol"><div class="fila"><span class="txt"><b>${t(r.tipo_nombre)}: ${diaCorto(r.fecha)}${r.hora ? `, ${t(r.hora)}` : ""}</b>
     <span>${t(r.folio)}. ${r.estado === "rechazado" ? `Motivo: ${t(r.jefe_motivo || "")}` : r.estado === "aprobado" ? `Lo aprobó ${t(r.jefe || "tu jefe")}.` : `Pídele a ${t(r.jefe || "tu jefe")} que lo apruebe en el kiosco.`}</span></span>
     <span class="estado ${PH_CLS[r.estado] || "espera"}">${t(r.estado_nombre)}</span></div></div>`;
@@ -1228,21 +1360,31 @@
     else if (!d.jefe) izq = `<h2 class="sub">${nombre}</h2>
         <div class="eleccion falta"><span class="grande">No encontramos a tu jefe en la plantilla.</span><span class="chico">Pide este permiso en RH.</span></div>
         <div class="acciones-fila"><button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button></div>`;
-    else if (p.paso === 1) {
-      const dias = d.opciones[p.tipo] || [];
-      izq = `${pasos(1, PASOS_PH)}
-        <h2 class="sub">${nombre}: ¿qué día?</h2>
-        ${dias.length ? `<div class="ph-dias">${dias.map(x => `<button class="ph-btn ${p.fecha === x.fecha ? "on" : ""}" data-ph-fecha="${x.fecha}" ${x.ocupado ? "disabled" : ""}><b>${etiquetaDia(x.fecha)}</b><span>${x.ocupado ? "Ya lo pediste" : diaCorto(x.fecha)}</span></button>`).join("")}</div>`
-          : `<div class="eleccion"><span class="grande">No hay días que puedas elegir por ahora.</span></div>`}
+    else if ((p.paso === 1 || p.paso === 2) && (d.opciones[p.tipo] || []).length) {
+      // como Vacaciones: el calendario a la izquierda y el panel a la derecha. El calendario se queda abajo mientras
+      // la ventana de la hora está abierta (paso 2).
+      const mios = d.permisos || [];
+      v.innerHTML = `<div class="vista-cal">
+          ${calPh(p, d.opciones[p.tipo])}
+          <aside class="panel lado" aria-label="Tus permisos">
+            <div>
+              <h3>${nombre}</h3>
+              <p class="saldo-nota">Toca en el calendario el día que vas a ${tarde ? "llegar tarde" : "salir temprano"}. Después eliges la hora.</p>
+            </div>
+            <div class="tus-sol">
+              <div class="tus-cab"><h3>Tus permisos</h3></div>
+              ${mios.length ? mios.map(filaPermiso).join("") : `<p class="saldo-nota">Aquí verás tus permisos y si tu jefe ya los aprobó.</p>`}
+            </div>
+            <div class="empuje"><button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button></div>
+          </aside>
+        </div>${p.paso === 2 && p.fecha ? ventanaPh(p, d, tarde) : ""}`;
+      if (p.paso === 2 && p.fecha) iniciarRuedas(v, p, d, tarde);
+      return;
+    }
+    else if (p.paso === 1 || p.paso === 2) izq = `${pasos(1, PASOS_PH)}
+        <h2 class="sub">${nombre}</h2><div class="eleccion"><span class="grande">No hay días que puedas elegir por ahora.</span></div>
         <div class="acciones-fila"><button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button></div>`;
-    } else if (p.paso === 2) {
-      const horas = (d.opciones[p.tipo] || []).find(x => x.fecha === p.fecha)?.horas || [];
-      izq = `${pasos(2, PASOS_PH)}
-        <h2 class="sub">¿A qué hora vas a ${tarde ? "llegar" : "salir"}?</h2>
-        <p class="ph-nota">${etiquetaDia(p.fecha)}, ${diaCorto(p.fecha)}${d.horario ? `. Tu horario es de ${t(d.horario)}` : ""}</p>
-        <div class="ph-horas">${horas.map(h => `<button class="ph-btn ${p.minutos === h.minutos ? "on" : ""}" data-ph-min="${h.minutos}"><b class="num">${h.hora ? t(h.hora) : durTxt(h.minutos)}</b><span>${h.hora ? `${durTxt(h.minutos)} ${tarde ? "tarde" : "antes"}` : tarde ? "tarde" : "antes"}</span></button>`).join("")}</div>
-        <div class="acciones-fila"><button class="boton claro" data-ph-paso="1">${ico("i-izq")}Atrás</button></div>`;
-    } else {
+    else {
       const h = ((d.opciones[p.tipo] || []).find(x => x.fecha === p.fecha)?.horas || []).find(x => x.minutos === p.minutos) || { minutos: p.minutos, hora: null };
       izq = `${pasos(3, PASOS_PH)}
         <h2 class="sub">Confirma tu permiso</h2>
@@ -1270,9 +1412,11 @@
         if (HORAS_TIPOS.includes(st.permiso)) { st.ph = { tipo: st.permiso, paso: 1 }; if (!st.phDatos || st.phDatos.error) { st.phDatos = null; cargarPh(); } }
       } else if (cerca(e, "[data-volver-permisos]")) { st.permiso = null; st.ph = null; }
       else if (st.ph) {
-        const p = st.ph, f = cerca(e, "[data-ph-fecha]"), m = cerca(e, "[data-ph-min]"), paso = cerca(e, "[data-ph-paso]"), mot = cerca(e, "[data-ph-motivo]");
-        if (f && !f.disabled) { p.fecha = f.dataset.phFecha; p.minutos = null; p.paso = 2; }
-        else if (m) { p.minutos = +m.dataset.phMin; p.paso = 3; }
+        const p = st.ph, f = cerca(e, "[data-ph-fecha]"), paso = cerca(e, "[data-ph-paso]"), mot = cerca(e, "[data-ph-motivo]"), mes = cerca(e, "[data-mes]");
+        if (mes && !mes.disabled) p.mes = new Date(p.mes.getFullYear(), p.mes.getMonth() + +mes.dataset.mes, 1);
+        else if (f && !f.disabled) { if (p.fecha !== f.dataset.phFecha) p.minutos = null; p.fecha = f.dataset.phFecha; p.paso = 2; }
+        else if (cerca(e, "#ph-hora-ok") && p.minutos) p.paso = 3;
+        else if (e.target.id === "ph-modal") p.paso = 1;   // tocar fuera de la ventana la cierra
         else if (paso) p.paso = +paso.dataset.phPaso;
         else if (mot) p.motivo = mot.dataset.phMotivo;
         else if (cerca(e, "#ph-enviar") && p.motivo && !p.enviando) {
@@ -1387,8 +1531,8 @@
   // en el sistema real vienen del servidor. `banner` va en la cinta, `img` es el cartel que se abre.
   const LLAVE_AVISOS = "kiosko-avisos";
   const CARTELES_BASE = [
-    { id: "padrinos", t: "Sonrisas al corazón", f: "Entrega el regalo el martes 15 de diciembre en Laborales", banner: "assets/carteles/banners/padrinos.jpg", img: null, desde: "2026-11-23", hasta: "2026-12-18" },
-    { id: "foto", t: "Foto oficial navideña 2026", f: "Nueva fecha: miércoles 16 de diciembre", banner: "assets/carteles/banners/foto-navidena.jpg", img: null, desde: "2026-11-23", hasta: "2026-12-16" },
+    { id: "padrinos", t: "Sonrisas al corazón", f: "Entrega el regalo el martes 15 de diciembre en Laborales", banner: "assets/carteles/banners/padrinos.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
+    { id: "foto", t: "Foto oficial navideña 2026", f: "Nueva fecha: miércoles 16 de diciembre", banner: "assets/carteles/banners/foto-navidena.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
     { id: "vestimenta", t: "Código de vestimenta", f: "Prendas y calzado no permitidos en la planta", banner: "assets/carteles/banners/vestimenta.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
     { id: "calidad", t: "La calidad no espera", f: "Campaña de calidad: repórtalo de inmediato", banner: "assets/carteles/banners/calidad.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
   ];
@@ -1456,6 +1600,7 @@
     const c = carteles().find(x => x.id === id); if (!c) return;
     $("#cartel-img").src = c.img; $("#cartel-img").alt = c.t;
     $("#cartel-t").textContent = c.t; $("#cartel-f").textContent = c.f;
+    $("#cartel-abierto").classList.remove("grande");
     $("#cartel-abierto").hidden = false; $("#cartel-cerrar").focus();
   }
   function cerrarCartel() { $("#cartel-abierto").hidden = true; }
@@ -1510,7 +1655,7 @@
     const todas = st.vac.solicitudes || [];
     const activas = todas.filter(s => s.estado === "con_jefe" || s.estado === "con_rh"), concluidas = todas.filter(s => !activas.includes(s));
     const tarjeta = s => `<article class="mv">
-        <div class="mv-cab"><span class="txt"><b>${s.inicio === s.fin ? diaLargo(s.inicio) : diasSol(s)}</b><span>${detalleDias(s)}${s.regreso ? `. Regresas el ${diaLargo(s.regreso)}` : ""}. Folio ${t(s.folio)}</span></span>
+        <div class="mv-cab"><span class="txt"><b>${s.inicio === s.fin ? diaLargo(s.inicio) : diasSol(s)}</b><span>${detalleDias(s)}${s.fechas?.length && !s.seguidos ? `. Regresas ${regresosTxt(s.fechas)}` : s.regreso ? `. Regresas el ${diaLargo(s.regreso)}` : ""}. Folio ${t(s.folio)}</span></span>
           <span class="estado ${ESTADO_CLS[s.estado] || "espera"}">${t(s.estado_nombre)}</span></div>
         ${seguimiento(s)}
         ${s.motivo ? `<div class="eleccion error"><span class="chico">Motivo</span><span class="grande">${t(s.motivo)}</span></div>` : ""}
@@ -1647,6 +1792,9 @@
   function abrirMenu() {
     $("#cartel-img").src = menuComedor().img; $("#cartel-img").alt = "Menú de la semana";
     $("#cartel-t").textContent = "Menú de la semana"; $("#cartel-f").textContent = "Comedor";
+    // el menú se ve grande (usuario, dic. 2026): cubre la pantalla, la imagen va a todo lo ancho y se desplaza hacia arriba
+    // y abajo si no cabe; Cerrar va abajo. Los carteles de los avisos siguen como antes
+    $("#cartel-abierto").classList.add("grande"); $(".cartel-foto").scrollTop = 0;
     $("#cartel-abierto").hidden = false; $("#cartel-cerrar").focus();
   }
 

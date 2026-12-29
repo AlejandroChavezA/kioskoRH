@@ -38,8 +38,11 @@ return [
             'database' => env('DB_DATABASE', database_path('database.sqlite')),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
-            'journal_mode' => null,
+            'busy_timeout' => null,   // null: PDO espera hasta 60 s a que se libere la base antes de fallar
+            // WAL: se puede leer mientras otro escribe (una importación no congela los kioscos). Crea database.sqlite-wal y
+            // -shm junto a la base: la carpeta debe tener permiso de escritura, el respaldo copia los tres archivos y la
+            // base va en un disco local (WAL no funciona en carpetas de red).
+            'journal_mode' => env('DB_JOURNAL_MODE', 'wal'),
             'synchronous' => null,
             'transaction_mode' => 'DEFERRED',
         ],

@@ -25,10 +25,14 @@ class Cartas
         'imss' => ['Carta para IMSS', 'para su trámite ante el IMSS', 'laboral'],
         'escuela' => ['Carta para escuela', 'para su trámite ante la escuela', 'laboral'],
         'viaje' => ['Carta para permiso de viaje', 'para su trámite de permiso de viaje', 'laboral'],
-        'alta' => ['Carta para alta', 'para su trámite de alta', 'laboral'],
         'vac-guarderia' => ['Carta para vacaciones de guardería', 'para presentarla en la guardería', 'guarderia'],
         'visa' => ['Carta para VISA', 'para su trámite de VISA', 'salario'],
         'salario' => ['Carta con salario', 'para los fines que le convengan', 'salario'],
+    ];
+
+    /** Trámites que ya no se ofrecen en el kiosco (la carta para alta, quitada en dic. 2026). Las solicitudes viejas se siguen viendo e imprimiendo con su nombre. */
+    private const RETIRADOS = [
+        'alta' => ['Carta para alta', 'para su trámite de alta', 'laboral'],
     ];
 
     /** Cómo se escribe el turno en la carta ("HORARIO DE TRABAJO: PRIMER TURNO"), por clave de App\Support\Turnos */
@@ -106,16 +110,16 @@ class Cartas
 
     public static function nombre(string $tramite): string
     {
-        return self::TRAMITES[$tramite][0] ?? $tramite;
+        return (self::TRAMITES[$tramite] ?? self::RETIRADOS[$tramite] ?? null)[0] ?? $tramite;
     }
 
     public static function para(string $tramite): string
     {
-        return self::TRAMITES[$tramite][1] ?? $tramite;
+        return (self::TRAMITES[$tramite] ?? self::RETIRADOS[$tramite] ?? null)[1] ?? $tramite;
     }
 
     public static function constancia(string $tramite): string
     {
-        return self::TRAMITES[$tramite][2] ?? 'laboral';
+        return (self::TRAMITES[$tramite] ?? self::RETIRADOS[$tramite] ?? null)[2] ?? 'laboral';
     }
 }

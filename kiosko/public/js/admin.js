@@ -26,8 +26,8 @@
   // abre al tocarlo. La maqueta los guarda en localStorage para que el kiosco (mismo servidor y navegador)
   // los muestre; en el sistema real se guardan en el servidor. `banner` va en la cinta, `img` es el cartel.
   const CARTELES_BASE = [
-    { id: "padrinos", t: "Sonrisas al corazón", f: "Entrega el regalo el martes 15 de diciembre en Laborales", banner: "assets/carteles/banners/padrinos.jpg", img: null, desde: "2026-11-23", hasta: "2026-12-18" },
-    { id: "foto", t: "Foto oficial navideña 2026", f: "Nueva fecha: miércoles 16 de diciembre", banner: "assets/carteles/banners/foto-navidena.jpg", img: null, desde: "2026-11-23", hasta: "2026-12-16" },
+    { id: "padrinos", t: "Sonrisas al corazón", f: "Entrega el regalo el martes 15 de diciembre en Laborales", banner: "assets/carteles/banners/padrinos.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
+    { id: "foto", t: "Foto oficial navideña 2026", f: "Nueva fecha: miércoles 16 de diciembre", banner: "assets/carteles/banners/foto-navidena.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
     { id: "vestimenta", t: "Código de vestimenta", f: "Prendas y calzado no permitidos en la planta", banner: "assets/carteles/banners/vestimenta.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
     { id: "calidad", t: "La calidad no espera", f: "Campaña de calidad: repórtalo de inmediato", banner: "assets/carteles/banners/calidad.jpg", img: null, desde: "2026-11-23", hasta: "2027-01-31" },
   ];

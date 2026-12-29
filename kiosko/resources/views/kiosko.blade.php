@@ -33,6 +33,8 @@
     <symbol id="i-credencial" viewBox="0 0 48 48"><path d="M16 4l8 9 8-9" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="14" width="26" height="30" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="25" r="4.5" fill="currentColor"/><path d="M18 36h12" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></symbol>
     <symbol id="i-gafete" viewBox="0 0 48 48"><rect x="8" y="12" width="32" height="28" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><path d="M19 12V7h10v5" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="18" cy="25" r="4" fill="currentColor"/><path d="M26 23h8M26 30h8M13 34h10" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></symbol>
     <symbol id="i-dinero" viewBox="0 0 48 48"><rect x="5" y="12" width="38" height="24" rx="6" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="24" cy="24" r="5" fill="none" stroke="currentColor" stroke-width="4"/><circle cx="12" cy="24" r="2.2" fill="currentColor"/><circle cx="36" cy="24" r="2.2" fill="currentColor"/></symbol>
+    <symbol id="i-info" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 22v11" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><circle cx="24" cy="15.5" r="2.6" fill="currentColor"/></symbol>
+    <symbol id="i-calendario" viewBox="0 0 48 48"><rect x="8" y="11" width="32" height="29" rx="5" fill="none" stroke="currentColor" stroke-width="3.5"/><path d="M8 20h32M17 7v8M31 7v8" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/><path d="M16 27h2M23 27h2M30 27h2M16 33h2M23 33h2" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"/></symbol>
     <symbol id="i-reloj" viewBox="0 0 48 48"><circle cx="24" cy="24" r="17" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 14v11l7 4" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
     <symbol id="i-sol" viewBox="0 0 48 48"><circle cx="24" cy="24" r="8" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 5v5M24 38v5M5 24h5M38 24h5M10.6 10.6l3.5 3.5M33.9 33.9l3.5 3.5M10.6 37.4l3.5-3.5M33.9 14.1l3.5-3.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></symbol>
     <symbol id="i-luna" viewBox="0 0 48 48"><path d="M38.5 29.5A15.5 15.5 0 0 1 18.5 9.5a15.5 15.5 0 1 0 20 20z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/></symbol>
@@ -62,26 +64,52 @@
 
   <!-- ===================== LOGIN ===================== -->
   <section class="screen" id="s-login" aria-label="Entrar">
+    {{-- esquinas decorativas con los colores de la V de marca (en lugar de la V grande) --}}
+    <svg class="login-esq arriba" viewBox="0 0 300 340" aria-hidden="true">
+      <defs><linearGradient id="esq-arriba" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C1479A"/><stop offset="1" stop-color="#704A9D"/></linearGradient></defs>
+      <path d="M0 0H300C228 34 172 92 128 178C96 240 56 296 0 340Z" fill="url(#esq-arriba)" opacity=".22"/>
+      <path d="M0 0H232C160 26 104 74 66 134C46 164 24 184 0 196Z" fill="url(#esq-arriba)" opacity=".9"/>
+    </svg>
+    <svg class="login-esq abajo" viewBox="0 0 400 380" aria-hidden="true">
+      <defs><linearGradient id="esq-abajo" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#704A9D"/><stop offset=".55" stop-color="#748CC8"/><stop offset="1" stop-color="#77C9F1"/></linearGradient></defs>
+      <path d="M400 0V380H0C96 350 176 300 238 214C292 140 340 60 400 0Z" fill="url(#esq-abajo)" opacity=".24"/>
+      <path d="M400 118V380H96C186 352 258 300 312 232C346 188 372 148 400 118Z" fill="url(#esq-abajo)" opacity=".92"/>
+    </svg>
     <div class="login-cuerpo">
+      {{-- izquierda: logo de Visteon, bienvenida y para qué sirve el kiosco (propuesta del usuario, dic. 2026) --}}
+      <div class="login-bienvenida">
+        {{-- logo de Visteon: recorte de la imagen oficial de fondo (no hay archivo aparte; no se redibuja ni se recolorea) --}}
+        <span class="logo-visteon" role="img" aria-label="Visteon"></span>
+        <div class="bienv-txt">
+          <span class="bienv-raya"></span>
+          <h2>Bienvenido a <span>Byte</span></h2>
+          <p class="bienv-sub">Tu kiosco de Recursos Humanos</p>
+          <p class="bienv-que">Vacaciones, permisos, cartas, prenómina y más, en un solo lugar.</p>
+        </div>
+      </div>
+      {{-- derecha: una sola tarjeta con el logo de VByte, la ayuda y el teclado --}}
+      <div class="login-tarjeta">
       <div class="login-texto">
         <!-- Logo oficial: coloca la versión en blanco (reversa) que entregue Comunicación en public/assets/visteon-logo.svg -->
         <img class="logo-oficial" src="{{ asset('assets/visteon-logo.svg') }}" alt="Visteon" onerror="this.remove()">
         {{-- logo del kiosco (VByte) en la tarjeta de entrada; si no carga, queda el sello de texto --}}
         <img class="logo-entrada" src="{{ asset('assets/vbyte-logo.png') }}" alt="VByte" onerror="this.hidden = true; this.nextElementSibling.hidden = false">
         <div class="marca" hidden><span class="marca-sello">RH</span><span>Kiosko RH<small>Visteon</small></span></div>
-        <h1 id="login-titulo">Ingresa tu número de empleado</h1>
-        <p id="login-sub">Utiliza el teclado en pantalla.</p>
+        {{-- los dos pasos: el logo arriba centrado y una sola línea de ayuda, sin título (cliente, dic. 2026) --}}
+        <h1 id="login-titulo" hidden></h1>
+        <p id="login-sub" hidden></p>
         <div class="login-quien" id="login-quien" hidden>
           <span class="foto"><svg viewBox="0 0 100 100"><use href="#persona"/></svg></span>
           <div><b></b><span class="num"></span></div>
         </div>
-        <div class="ayuda-gafete" id="ayuda-gafete"><svg><use href="#i-gafete"/></svg>Tu número de empleado aparece en tu gafete.</div>
+        <div class="ayuda-login" id="ayuda-login"><svg><use href="#i-info"/></svg><span id="ayuda-login-txt">Tu número de empleado aparece en tu gafete.</span></div>
       </div>
       <div class="teclado-caja">
         <p class="campo-titulo" id="campo-titulo">Número de empleado</p>
         <div class="casillas num" id="casillas"></div>
         <p class="error-txt" id="login-error" role="alert"></p>
         <div class="teclado" id="teclado-login"></div>
+      </div>
       </div>
     </div>
     <div class="dock">
@@ -94,12 +122,14 @@
   <!-- ===================== APP ===================== -->
   <section class="screen" id="s-app" aria-label="Kiosko">
     <header class="top">
-      <div class="top-izq">
-        {{-- logo del kiosco (VByte), arriba a la izquierda en todas las pantallas (cliente, dic. 2026) --}}
+      {{-- encabezado (diseño del usuario, dic. 2026), en una sola línea: el logo de VByte, junto a él el título de la pantalla
+           (en Inicio el saludo) y a la derecha el botón del usuario. La fecha y la hora van abajo, en la curva del dock
+           encima de la cinta, y el logo de Visteon abajo a la izquierda, encima del botón Inicio --}}
+      <div class="top-marcas">
         <img class="logo-app" src="{{ asset('assets/vbyte-logo.png') }}" alt="VByte" onerror="this.remove()">
-        <h1 class="saludo" id="titulo-vista">Buenos días<small>Selecciona una opción</small></h1>
+        <span class="marcas-raya" aria-hidden="true"></span>
       </div>
-      <div class="top-reloj" aria-hidden="true"><div class="reloj num" data-reloj>--:--</div><div class="fecha" data-fecha></div></div>
+      <h1 class="saludo" id="titulo-vista">Buenos días<small>Selecciona una opción</small></h1>
       <div class="top-der">
         <div class="yo-hueco"><div class="yo-caja" id="yo-caja">
           <button class="yo" id="yo-btn" aria-expanded="false" aria-controls="yo-panel">
@@ -153,18 +183,30 @@
     </main>
 
     <div class="dock" style="grid-area: dock">
-      <div class="dock-esq izq"><svg><use href="#esquina"/></svg><button class="redondo" id="btn-inicio"><svg><use href="#i-casa"/></svg>Inicio</button></div>
+      <div class="dock-esq izq"><svg><use href="#esquina"/></svg>
+        {{-- logo de Visteon encima de Inicio (usuario, dic. 2026), recortado de la imagen oficial (no hay archivo aparte).
+             El filtro solo vuelve transparente su fondo claro (#F7F6FB, parejo alrededor del logo): no lo redibuja ni le
+             cambia el color --}}
+        <svg class="logo-visteon-app" viewBox="1289 383 269 69" role="img" aria-label="Visteon">
+          <filter id="visteon-sin-fondo" filterUnits="userSpaceOnUse" x="1289" y="383" width="269" height="69" color-interpolation-filters="sRGB">
+            <feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -.7 -.7 -.7 0 2.043"/>
+          </filter>
+          <image href="{{ asset('assets/fondo-visteon.jpg') }}" width="1600" height="1600" filter="url(#visteon-sin-fondo)"/>
+        </svg>
+        <button class="redondo" id="btn-inicio"><svg><use href="#i-casa"/></svg>Inicio</button></div>
       <!-- Cinta de avisos (el reloj va arriba, en el encabezado) -->
       <div class="dock-centro cinta" id="cinta">
         <div class="cinta-ventana" aria-label="Avisos"><div class="cinta-pista" id="cinta-pista"></div></div>
       </div>
+      <!-- fecha y hora al centro, en la curva del dock justo encima de la cinta -->
+      <div class="dock-hora" aria-hidden="true"><svg><use href="#i-calendario"/></svg><span class="fecha" data-fecha></span><span class="hora-raya"></span><span class="reloj num" data-reloj>--:--</span></div>
       <div class="dock-esq der"><svg><use href="#esquina"/></svg>
-        <!-- tiempo que le queda a la sesión, encima de Salir -->
+        <!-- tiempo que le queda a la sesión, encima de Cerrar sesión -->
         <div class="sesion" aria-live="off">
           <svg viewBox="0 0 62 62" aria-hidden="true"><circle cx="31" cy="31" r="25" fill="none" stroke="#E7E9E3" stroke-width="8"/><circle id="anillo" cx="31" cy="31" r="25" fill="none" stroke="#006283" stroke-width="8" stroke-linecap="round" stroke-dasharray="157.1" stroke-dashoffset="0"/></svg>
           <span>Se cierra en</span><b class="num" id="sesion-t">2:00</b>
         </div>
-        <button class="redondo salir" id="btn-salir"><svg><use href="#i-salir"/></svg>Salir</button></div>
+        <button class="redondo salir" id="btn-salir"><svg><use href="#i-salir"/></svg>Cerrar sesión</button></div>
     </div>
   </section>
 </div>
@@ -174,7 +216,7 @@
 <!-- Cartel abierto (se abre al tocar un cartel del carrusel) -->
 <div class="cartel-abierto" id="cartel-abierto" hidden role="dialog" aria-modal="true" aria-labelledby="cartel-t">
   <div class="cartel-caja">
-    <img id="cartel-img" alt="">
+    <div class="cartel-foto"><img id="cartel-img" alt=""></div>
     <div><h2 id="cartel-t"></h2><p id="cartel-f"></p><button class="boton" id="cartel-cerrar">Cerrar</button></div>
   </div>
 </div>
