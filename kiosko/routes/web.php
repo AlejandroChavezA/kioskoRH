@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\EquipoController;
 use App\Http\Controllers\Admin\EvaluacionController;
 use App\Http\Controllers\Admin\GafeteController;
 use App\Http\Controllers\Admin\ImportacionController;
+use App\Http\Controllers\Admin\ReporteController;
 use App\Http\Controllers\Admin\SesionPanelController;
 use App\Http\Controllers\Admin\UsuarioController;
 use App\Http\Controllers\Admin\VacacionController;
@@ -17,9 +18,11 @@ use App\Http\Controllers\Kiosko\CasetaController as KioskoCaseta;
 use App\Http\Controllers\Kiosko\DatosController;
 use App\Http\Controllers\Kiosko\EvaluacionesController;
 use App\Http\Controllers\Kiosko\GafetesController;
+use App\Http\Controllers\Kiosko\MaternidadController;
 use App\Http\Controllers\Kiosko\PermisosController;
 use App\Http\Controllers\Kiosko\PermisosEspecialesController;
 use App\Http\Controllers\Kiosko\PrenominaController;
+use App\Http\Controllers\Kiosko\ReportesController;
 use App\Http\Controllers\Kiosko\SesionController;
 use App\Http\Controllers\Kiosko\VacacionesController;
 use App\Http\Controllers\Kiosko\VotosController;
@@ -76,6 +79,16 @@ Route::prefix('kiosko/api')->name('kiosko.api.')->group(function () {
         Route::get('especiales', [PermisosEspecialesController::class, 'index'])->name('especiales');
         Route::post('especiales', [PermisosEspecialesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('especiales.crear');
 
+        // Te escuchamos: reportes que RH contesta por escrito
+        Route::get('reportes', [ReportesController::class, 'index'])->name('reportes');
+        Route::post('reportes', [ReportesController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('reportes.crear');
+        Route::post('reportes/{reporte}/leido', [ReportesController::class, 'leido'])->name('reportes.leido');
+
+        // licencia de maternidad: va directo a RH, sin aprobación del jefe
+        Route::get('maternidad', [MaternidadController::class, 'index'])->name('maternidad');
+        Route::post('maternidad', [MaternidadController::class, 'store'])->middleware('throttle:kiosko-solicitar')->name('maternidad.crear');
+        Route::post('maternidad/{licencia}/cancelar', [MaternidadController::class, 'cancelar'])->middleware('throttle:kiosko-solicitar')->name('maternidad.cancelar');
+
         // jefe directo: solicitudes de su equipo
         Route::get('equipo/especiales', [PermisosEspecialesController::class, 'equipo'])->name('equipo.especiales');
         Route::post('equipo/especiales/{permiso}/autorizar', [PermisosEspecialesController::class, 'autorizar'])->name('equipo.especiales.autorizar');
@@ -131,6 +144,13 @@ Route::middleware(['auth', 'activo'])->group(function () {
             Route::post('datos/{solicitud}/validar', [DatoController::class, 'validar'])->name('datos.validar');
             Route::post('datos/{solicitud}/rechazar', [DatoController::class, 'rechazar'])->name('datos.rechazar');
             Route::post('datos/permisos/{permiso}/acta', [DatoController::class, 'acta'])->name('datos.acta');
+            Route::post('datos/maternidad/{licencia}/registrar', [DatoController::class, 'maternidad'])->name('datos.maternidad');
+        });
+
+        Route::middleware('permiso:reportes')->group(function () {
+            Route::get('reportes', [ReporteController::class, 'index'])->name('reportes');
+            Route::post('reportes/{reporte}/responder', [ReporteController::class, 'responder'])->name('reportes.responder');
+            Route::post('reportes/{reporte}/resolver', [ReporteController::class, 'resolver'])->name('reportes.resolver');
         });
 
         Route::middleware('permiso:gafetes')->group(function () {

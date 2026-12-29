@@ -7,9 +7,11 @@ use App\Models\AccesoKiosco;
 use App\Models\Bitacora;
 use App\Models\Empleado;
 use App\Models\EvaluacionDesempeno;
+use App\Models\LicenciaMaternidad;
 use App\Models\PermisoEspecial;
 use App\Models\PermisoHoras;
 use App\Models\PersonalCaseta;
+use App\Models\Reporte;
 use App\Models\ReporteGafete;
 use App\Models\SolicitudVacaciones;
 use App\Services\Equipos;
@@ -137,7 +139,10 @@ class SesionController extends Controller
             'evaluacion' => $this->miEvaluacion($e),
             'por_evaluar' => $this->porEvaluar($e),
             // documentos que no ha llevado a RH (cambios de datos y actas de permisos especiales): aviso al entrar
-            'documentos_pendientes' => [...DatosController::documentosPorEntregar($e), ...PermisoEspecial::documentosPorEntregar($e)],
+            'documentos_pendientes' => [...DatosController::documentosPorEntregar($e), ...PermisoEspecial::documentosPorEntregar($e), ...LicenciaMaternidad::documentosPorEntregar($e)],
+            // Te escuchamos: insignia del cuadro (RH le respondió, o cuántos siguen en revisión)
+            'reportes_abiertos' => Reporte::where('empleado_id', $e->id)->where('estado', '!=', Reporte::CERRADO)->count(),
+            'reportes_sin_leer' => Reporte::where('empleado_id', $e->id)->where('sin_leer', true)->count(),
             // perfil caseta: ve, solo para consultar, los gafetes perdidos
             'caseta' => $caseta = PersonalCaseta::es($e),
             // caseta: cuántos ya se pagaron y falta avisar que están listos (insignia del cuadro)

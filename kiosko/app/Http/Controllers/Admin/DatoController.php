@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Bitacora;
+use App\Models\LicenciaMaternidad;
 use App\Models\PermisoEspecial;
 use App\Models\SolicitudDato;
 use Illuminate\Http\JsonResponse;
@@ -28,6 +29,14 @@ class DatoController extends Controller
             ->orderBy('limite')->limit(500)->get();
 
         return response()->json([
+            'maternidad' => LicenciaMaternidad::with(['empleado', 'rh'])
+                ->where(fn ($q) => $q->where('estado', LicenciaMaternidad::EN_RH)
+                    ->orWhere(fn ($q) => $q->where('estado', LicenciaMaternidad::REGISTRADA)->where('fin', '>=', now()->subDays(30)->toDateString())))
+                ->orderBy('inicio')->limit(500)->get()
+                ->map(fn (LicenciaMaternidad $m) => $m->datos() + [
+                    'empleado' => ['numero' => $m->empleado->numero_nomina, 'nombre' => $m->empleado->nombre, 'puesto' => $m->empleado->puesto],
+                    'registrada' => $m->registrada_en?->toIso8601String(), 'rh_quien' => $m->rh?->name,
+                ])->values(),
             'actas' => $actas->map(fn (PermisoEspecial $p) => $p->datos() + [
                 'vencida' => $p->vencida(),
                 'empleado' => ['numero' => $p->empleado->numero_nomina, 'nombre' => $p->empleado->nombre, 'puesto' => $p->empleado->puesto],
@@ -87,6 +96,22 @@ class DatoController extends Controller
         }
         $permiso->forceFill(['documento_recibido_en' => now(), 'rh_user_id' => $request->user()->id])->save();
         Bitacora::registrar('accion', 'Recibió el acta de un permiso especial', "{$permiso->folio}: {$permiso->documento}, empleado {$permiso->empleado->numero_nomina}", $permiso->empleado_id, $request->user()->id);
+
+        return response()->json(['ok' => true]);
+    }
+
+    /** Trajo su incapacidad: RH registra (o corrige) las fechas que dio el IMSS */
+    public function maternidad(Request $request, LicenciaMaternidad $licencia): JsonResponse
+    {
+        $datos = $request->validate([
+            'inicio' => ['required', 'date_format:Y-m-d'],
+            'fin' => ['required', 'date_format:Y-m-d', 'after:inicio'],
+        ], ['inicio.*' => 'Escribe la fecha de inicio de la incapacidad.', 'fin.after' => 'La fecha en que termina debe ser después del inicio.', 'fin.*' => 'Escribe la fecha en que termina la incapacidad.']);
+        if ($licencia->estado === LicenciaMaternidad::CANCELADA) {
+            return response()->json(['message' => 'La empleada canceló esta solicitud.'], 409);
+        }
+        $licencia->forceFill($datos + ['estado' => LicenciaMaternidad::REGISTRADA, 'registrada_en' => now(), 'rh_user_id' => $request->user()->id])->save();
+        Bitacora::registrar('accion', 'Registró una licencia de maternidad', "{$licencia->folio}: del {$datos['inicio']} al {$datos['fin']}, empleado {$licencia->empleado->numero_nomina}", $licencia->empleado_id, $request->user()->id);
 
         return response()->json(['ok' => true]);
     }

@@ -222,7 +222,7 @@
     st.cancelarSol = null; st.dias = []; st.ini = st.fin = null; st.vStep = "elegir"; st.vTipo = "vacaciones"; st.vModo = "vacaciones"; st.firma = ""; st.vac = null; st.eq = null; st.eqAccion = null; st.enviada = null;
     st.misCartas = null; st.cartaSel = null; st.cartaEnviada = null; st.pre = null; st.datosP = null; st.gafetes = null; st.caseta = null; // lo de quien sigue no debe ver nada del anterior
     st.privadoOk = false; st.evEq = null; st.ev = null; st.evListo = null; st.evMia = null; clearTimeout(evGuardaT);
-    $("#aviso-docs").hidden = true; $("#aviso-gafete").hidden = true; listoPendiente = null; st.casetaAccion = null; st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null;
+    $("#aviso-docs").hidden = true; $("#aviso-gafete").hidden = true; listoPendiente = null; st.casetaAccion = null; st.tickets = []; st.ticketAbierto = null; st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null; st.maDatos = null;
     armarPaginas();
     location.hash = "#login"; if (msg) aviso(msg);
   }
@@ -340,8 +340,8 @@
     $("#canal-mi-eval-dato", canalMiEval).textContent = { pendiente: "Tu jefe aún no la envía", enviada: "Léela y confírmala", confirmada: "Pasa a RH a firmarla", impresa: "Lista para firmar en RH" }[miEv] || "Evaluación de desempeño";
     const porAvisar = st.yo?.caseta_por_avisar || 0;
     $("#canal-caseta-ins", canalCaseta).hidden = !porAvisar; $("#canal-caseta-ins", canalCaseta).textContent = `${porAvisar} por avisar`;
-    const abiertos = st.tickets.filter(t => t.estado === "espera").length;
-    const ins = $("#canal-prob-ins"); ins.hidden = !abiertos; ins.textContent = `${abiertos} en revisión`;
+    const abiertos = st.yo?.reportes_abiertos || 0, sinLeer = st.yo?.reportes_sin_leer || 0;
+    const ins = $("#canal-prob-ins"); ins.hidden = !abiertos && !sinLeer; ins.textContent = sinLeer ? "RH te respondió" : `${abiertos} en revisión`;
   }
 
   // turno con su horario: "1er turno, de 6:00 a 15:00"
@@ -992,7 +992,7 @@
   const comentarioDe = p => COMENTARIO[p.sub] || COMENTARIO[p.cat] || null;
   const opcionesCuando = p => CON_FECHA.includes(p.cat) ? CUANDO : null;
   // Transporte (cliente, dic. 2026): si el camión pasó tarde o no pasó, tiene que decir su ruta.
-  // EJEMPLOS: el cliente va a mandar la lista de rutas actuales; se reemplaza aquí.
+  // EJEMPLOS: el cliente va a mandar la lista de rutas actuales; se reemplaza aquí y en App\Support\Reportes (el servidor las valida).
   const RUTAS_CAMION = ["Ruta 1 · Norte", "Ruta 2 · Sur", "Ruta 3 · Oriente", "Ruta 4 · Poniente", "Ruta 5 · Centro", "Ruta 6 · Periférico"];
   const PIDE_RUTA = ["El camión pasó tarde", "El camión no pasó"];
   const pideRuta = p => p.cat === "transporte" && PIDE_RUTA.includes(p.sub);
@@ -1068,11 +1068,37 @@
     return dato === "telefono" ? /^\d{10}$/.test(v) : dato === "domicilio" ? v.length >= 10 : v !== "" && +v >= 0;
   }
   st.prob = nuevoProb();
-  st.tickets = [{
-    folio: "TKT-0871", t: "Falta un registro de checada", fecha: "13 nov", estado: "espera",
-    resp: [{ de: "Laura Méndez, RH", txt: "Se revisó con tu supervisor. El registro se corrige y el pago se refleja en la quincena 22." }],
-  }];
-  st.ticketAbierto = "TKT-0871";
+  // sus reportes de Pago, Transporte, Comedor, Checadas y Quejas, con lo que RH le contestó (del servidor)
+  st.tickets = [];
+  function cargarTickets() {
+    api("reportes").then(d => {
+      st.tickets = d.reportes;
+      if (st.yo) { st.yo.reportes_abiertos = d.reportes.filter(r => r.estado !== "cerrado").length; st.yo.reportes_sin_leer = d.reportes.filter(r => r.sin_leer).length; }
+      if (location.hash === "#problema") pProblema($("#v-gen"));
+    }).catch(e => { if (e.status !== 401) aviso(e.message); });
+  }
+  async function enviarReporte(v) {
+    const p = st.prob;
+    if (st.ocupado || faltaRep(p)) return;
+    st.ocupado = true; pProblema(v);
+    try {
+      const r = await api("reportes", { metodo: "POST", datos: { tema: p.cat, motivo: p.sub, cuando: p.cuando, ruta: p.ruta, comentario: p.coment.trim() || null } });
+      p.folio = r.folio; p.paso = 4; st.tickets.unshift(r); st.ticketAbierto = r.folio;
+      if (st.yo) st.yo.reportes_abiertos = (st.yo.reportes_abiertos || 0) + 1;
+    } catch (e) {
+      if (e.status === 401) { st.logged = false; return salir(e.message); }
+      aviso(e.message);
+    } finally { st.ocupado = false; if (st.logged) pProblema(v); }
+  }
+  // al abrir uno con respuesta nueva se marca como leído
+  function abrirTicket(folio) {
+    st.ticketAbierto = st.ticketAbierto === folio ? null : folio;
+    const r = st.tickets.find(x => x.folio === st.ticketAbierto);
+    if (!r?.sin_leer) return;
+    r.sin_leer = false; if (st.yo) st.yo.reportes_sin_leer = Math.max(0, (st.yo.reportes_sin_leer || 0) - 1);
+    api(`reportes/${r.id}/leido`, { metodo: "POST" }).catch(() => {});
+  }
+  st.ticketAbierto = null;
 
   function pProblema(v) {
     const p = st.prob, tema = TEMAS.find(t => t.id === p.cat);
@@ -1114,7 +1140,7 @@
       ${com ? `<h3>${com.obligatorio ? "Cuéntanos" : "Comentario (opcional)"}</h3><textarea class="ev-coment" id="rep-coment" data-teclado rows="${com.obligatorio ? 3 : 2}" maxlength="500" placeholder="${com.ph}">${t(p.coment)}</textarea>` : ""}
       <div class="acciones-fila">
         <button class="boton claro" data-paso="2">${ico("i-izq")}Atrás</button>
-        <button class="boton" id="enviar-rep" ${faltaRep(p) ? "disabled" : ""}>Enviar a RH</button>
+        <button class="boton" id="enviar-rep" ${faltaRep(p) || st.ocupado ? "disabled" : ""}>${st.ocupado ? "Enviando…" : "Enviar a RH"}</button>
       </div>`;
     } else izq = `<div class="listo anim">${palomita}
       <h2>Reporte enviado</h2>
@@ -1122,22 +1148,32 @@
       <p>RH responderá en un plazo aproximado de 2 días hábiles.</p>
       <div class="acciones"><button class="boton claro" id="otro-rep">Nuevo reporte</button></div></div>`;
 
-    const der = `<h2 class="sub">Mis reportes</h2><div class="filas">${(st.gafetes || []).map(filaGafete).join("")}${(st.datosP?.solicitudes || []).map(filaDato).join("")}${st.tickets.map(t => {
-      const abierto = st.ticketAbierto === t.folio;
-      const hilo = t.resp.length
-        ? t.resp.map(r => `<div class="burbuja"><b>${r.de}</b>${r.txt}</div>`).join("")
-        : `<p class="nota-saldo">Sin respuesta por el momento.</p>`;
+    const filaTicket = r => {
+      const abierto = st.ticketAbierto === r.folio, detalle = [r.ruta, r.cuando, r.comentario && `"${r.comentario}"`].filter(Boolean).map(t).join(". ");
+      const [cls, est] = r.sin_leer ? ["ok", "RH te respondió"] : r.estado === "cerrado" ? ["ok", "Resuelto"] : ["espera", "En revisión"];
+      const hilo = `${detalle ? `<p class="nota-saldo">${detalle}</p>` : ""}${r.respuestas.length
+        ? r.respuestas.map(x => `<div class="burbuja"><b>${t(x.de)}, RH</b>${t(x.texto)}</div>`).join("")
+        : `<p class="nota-saldo">${r.estado === "cerrado" ? "RH lo marcó como resuelto." : "Sin respuesta por el momento."}</p>`}`;
       return `<div class="ticket">
-        <button class="fila ${abierto ? "on" : ""}" data-ticket="${t.folio}" aria-expanded="${abierto}">
-          <span class="txt"><b>${t.t}</b><span>${t.folio}, enviado el ${t.fecha}</span></span>
-          <span class="estado ${t.estado}">${t.estado === "ok" ? "Resuelto" : "En revisión"}</span>
+        <button class="fila ${abierto ? "on" : ""}" data-ticket="${t(r.folio)}" aria-expanded="${abierto}">
+          <span class="txt"><b>${t(r.motivo)}</b><span>${t(r.folio)}, enviado el ${diaCorto(clave(new Date(r.creado)))}</span></span>
+          <span class="estado ${cls}">${est}</span>
         </button>
         ${abierto ? `<div class="hilo">${hilo}</div>` : ""}
       </div>`;
-    }).join("")}</div>`;
+    };
+    // todos los reportes en una sola lista, el más nuevo primero, sea del tema que sea (usuario, dic. 2026)
+    const reportes = [...(st.gafetes || []).map(r => [r, filaGafete]), ...(st.datosP?.solicitudes || []).map(r => [r, filaDato]), ...st.tickets.map(r => [r, filaTicket])]
+      .sort(([a], [b]) => Date.parse(b.creado) - Date.parse(a.creado) || b.folio.localeCompare(a.folio));
+    const der = `<h2 class="sub">Mis reportes</h2><div class="filas">${reportes.map(([r, fila]) => fila(r)).join("") || `<p class="nota-saldo">Aquí verás tus reportes y en qué van.</p>`}</div>`;
+    // al repintar (abrir un reporte, por ejemplo) la lista se queda donde estaba; si hay uno nuevo, se va al principio
+    const lista = $(".der-desplaza > :last-child > .filas", v), primero = reportes[0]?.[0].folio;
+    const bajada = lista && st.primerReporte === primero ? lista.scrollTop : 0;
+    st.primerReporte = primero;
 
     // con muchos reportes solo se desplaza la lista de la derecha; los temas de la izquierda se quedan fijos (usuario, dic. 2026)
     v.innerHTML = `<div class="dos ancho-der der-desplaza"><section class="panel panel-pad rep-izq${p.paso === 3 ? " rep-confirmar" : ""}">${izq}</section><section class="panel panel-pad">${der}</section></div>`;
+    $(".der-desplaza > :last-child > .filas", v).scrollTop = bajada;
     v.onclick = e => {
       let b;
       if ((b = cerca(e, "[data-tema]"))) st.prob = nuevoProb(2, b.dataset.tema);
@@ -1148,13 +1184,9 @@
       else if ((b = cerca(e, "[data-paso]"))) p.paso = +b.dataset.paso;
       else if ((b = cerca(e, "[data-cuando]"))) p.cuando = b.dataset.cuando;
       else if ((b = cerca(e, "[data-ruta-camion]"))) p.ruta = b.dataset.rutaCamion;
-      else if (cerca(e, "#enviar-rep")) {
-        p.folio = "TKT-0" + (880 + st.tickets.length * 7); p.paso = 4;
-        st.tickets.unshift({ folio: p.folio, t: p.ruta ? `${p.sub} (${p.ruta})` : p.sub, fecha: fmt(HOY, { day: "numeric", month: "short" }).replace(".", ""), estado: "espera", resp: [] });
-        st.ticketAbierto = p.folio;
-      }
+      else if (cerca(e, "#enviar-rep")) { enviarReporte(v); return; }
       else if (cerca(e, "#otro-rep")) st.prob = nuevoProb();
-      else if ((b = cerca(e, "[data-ticket]"))) st.ticketAbierto = st.ticketAbierto === b.dataset.ticket ? null : b.dataset.ticket;
+      else if ((b = cerca(e, "[data-ticket]"))) abrirTicket(b.dataset.ticket);
       else return;
       pProblema(v);
     };
@@ -1201,8 +1233,7 @@
   }
 
   // ---- Vacaciones y permisos (cliente, dic. 2026) ----
-  // El cuadro de Inicio abre esta pantalla con los tipos de solicitud. Por ahora solo Vacaciones funciona (lleva al
-  // calendario); los demás son la estructura que pidió el cliente para revisarla y muestran que aún no están disponibles.
+  // El cuadro de Inicio abre esta pantalla con los tipos de solicitud.
   const PERMISOS = [
     { id: "vacaciones", n: "Vacaciones", ic: "i-sol", ir: "vacaciones" },
     { id: "sin_goce", n: "Permiso sin goce de sueldo", ic: "i-moneda", ir: "sin-goce", nota: "No usa tus vacaciones" },
@@ -1486,6 +1517,73 @@
     }
     v.innerHTML = `<div class="dos ancho-der"><section class="panel panel-pad ph-izq pe-izq">${izq}</section><section class="panel panel-pad"><h2 class="sub">Tus permisos</h2>${mios.length ? `<div class="filas">${mios.map(filaEspecial).join("")}</div>` : vacio}</section></div>`;
   }
+  // Maternidad (dic. 2026): se toca la fecha probable de parto y el aviso va directo a RH; el jefe no la aprueba ni la ve.
+  // El kiosco solo estima las fechas: las buenas son las de la incapacidad del IMSS, que RH registra en el panel.
+  const PASOS_MA = ["Fecha de parto", "Confirmar"];
+  st.maDatos = null;
+  function cargarMa() {
+    return api("maternidad").then(d => { st.maDatos = d; })
+      .catch(e => { if (e.status === 401) { st.logged = false; return salir(e.message); } st.maDatos = { error: e.message }; })
+      .finally(() => { if (location.hash === "#permisos") pPermisos($("#v-gen")); });
+  }
+  const largoAnio = f => `${diaLargo(f)} de ${dia(f).getFullYear()}`;
+  const masDiasF = (f, n) => { const d = dia(f); d.setDate(d.getDate() + n); return clave(d); };
+  const renglonesMa = m => `<div class="renglones">
+      <div class="renglon"><span>Parto probable</span><b>${largoAnio(m.fecha_parto)}</b></div>
+      <div class="renglon"><span>${m.estado === "registrada" ? "Empieza" : "Empezaría"}</span><b>${largoAnio(m.inicio)}</b></div>
+      <div class="renglon"><span>${m.estado === "registrada" ? "Termina" : "Terminaría"}</span><b>${largoAnio(m.fin)}</b></div>
+      <div class="renglon"><span>${m.estado === "registrada" ? "Regresas" : "Regresarías"}</span><b>${largoAnio(m.regreso)}</b></div>
+    </div>`;
+  function pMaternidad(v) {
+    const p = st.ph, d = st.maDatos;
+    const regresar = `<button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button>`;
+    const caja = (izq, der = "") => { v.innerHTML = `<div class="dos ancho-der"><section class="panel panel-pad ph-izq pe-izq">${izq}</section>${der ? `<section class="panel panel-pad ma-pasos">${der}</section>` : ""}</div>`; };
+    const sigue = `<h2 class="sub">Qué sigue</h2>
+      <ol><li>Ve a tu clínica del IMSS por tu <b>incapacidad por maternidad</b>.</li><li>Llévala a RH. Ahí registran las <b>fechas definitivas</b>.</li></ol>
+      <p class="saldo-nota">Con autorización de tu médico puedes pasar hasta 4 de las semanas de antes para después del parto. Pregunta en RH.</p>
+      <p class="saldo-nota">Este aviso solo lo ve RH, no tu jefe.</p>`;
+    if (!d) return caja(`<p class="pre-vacio">Cargando…</p>`);
+    if (d.error) return caja(`<div class="eleccion error"><span class="grande">${t(d.error)}</span></div><div class="acciones-fila">${regresar}</div>`);
+    if (d.abierta) {
+      const m = d.abierta, reg = m.estado === "registrada";
+      return caja(`<div class="ma-cab"><h2 class="sub">${p.creado ? "Tu aviso ya llegó a RH" : "Tu licencia de maternidad"}</h2><span class="estado ${reg ? "ok" : "espera"}">${t(m.estado_nombre)}</span></div>
+        <p class="saldo-nota">Folio <b class="num">${t(m.folio)}</b>. ${reg ? "Son las fechas de tu incapacidad." : "Fechas estimadas; las definitivas son las de tu incapacidad del IMSS."}</p>
+        ${renglonesMa(m)}
+        ${p.cancelar ? `<div class="eleccion"><span class="grande">¿Seguro que quieres cancelar este aviso?</span></div>
+          <div class="acciones-fila"><button class="boton rojo" data-ma="cancelar" ${p.enviando ? "disabled" : ""}>${ico("i-x")}Sí, cancelar</button><button class="boton claro" data-ma="no">No, dejarlo</button></div>`
+          : `<div class="acciones-fila">${regresar}${reg ? "" : `<button class="boton claro" data-ma="preguntar">${ico("i-x")}Cancelar aviso</button>`}</div>`}`, reg ? "" : sigue);
+    }
+    if (p.paso === 1) {
+      const dias = [];
+      for (let f = d.desde; f <= d.hasta; f = masDiasF(f, 1)) dias.push({ fecha: f, ocupado: null });
+      v.innerHTML = `<div class="vista-cal">
+          ${calPh(p, dias, PASOS_MA)}
+          <aside class="panel lado" aria-label="Licencia de maternidad">
+            <div>
+              <h3>Maternidad</h3>
+              <p class="saldo-nota">Toca en el calendario tu <b>fecha probable de parto</b>. Usa la flecha para cambiar de mes.</p>
+            </div>
+            <div class="tus-sol">
+              <div class="tus-cab"><h3>Tu licencia</h3></div>
+              <p class="saldo-nota"><b>${(d.dias_antes + d.dias_despues) / 7} semanas</b>: ${d.dias_antes / 7} antes y ${d.dias_despues / 7} después del parto. Es tu derecho por ley: nadie tiene que aprobarla y no usa tus vacaciones.</p>
+              <p class="saldo-nota">Solo lo ve RH, no tu jefe.</p>
+            </div>
+            <div class="empuje">${regresar}</div>
+          </aside>
+        </div>`;
+      return;
+    }
+    const m = { fecha_parto: p.fecha, inicio: masDiasF(p.fecha, -d.dias_antes), fin: masDiasF(p.fecha, d.dias_despues - 1) };
+    m.regreso = clave(regreso(dia(m.fin)));
+    caja(`${pasos(2, PASOS_MA)}
+      <h2 class="sub">Confirma tu licencia de maternidad</h2>
+      ${renglonesMa(m)}
+      <p class="saldo-nota">${m.inicio < clave(new Date()) ? "<b>Ya estás dentro de las semanas de antes del parto.</b> Ve al IMSS y a RH lo antes posible." : "Son fechas estimadas; las definitivas son las de tu incapacidad del IMSS."}</p>
+      <div class="acciones-fila">
+        <button class="boton claro" data-ph-paso="1">${ico("i-izq")}Atrás</button>
+        <button class="boton" data-ma="enviar" ${p.enviando ? "disabled" : ""}>${p.enviando ? "Enviando…" : "Enviar a RH"}</button>
+      </div>`, sigue);
+  }
   function pPermisos(v) {
     v.onclick = async e => {
       const b = cerca(e, "[data-permiso]");
@@ -1493,8 +1591,10 @@
         st.permiso = b.dataset.permiso;
         if (HORAS_TIPOS.includes(st.permiso)) { st.ph = { tipo: st.permiso, paso: 1 }; if (!st.phDatos || st.phDatos.error) { st.phDatos = null; cargarPh(); } }
         else if (ESPECIALES.includes(st.permiso)) { st.ph = { tipo: st.permiso, paso: 1, especial: true }; st.peDatos = null; cargarPe(); }
+        else if (st.permiso === "maternidad") { st.ph = { tipo: st.permiso, paso: 1, maternidad: true }; st.maDatos = null; cargarMa(); }
       } else if (cerca(e, "[data-volver-permisos]")) { st.permiso = null; st.ph = null; }
       else if (st.ph) {
+        const ma = cerca(e, "[data-ma]")?.dataset.ma;
         const p = st.ph, f = cerca(e, "[data-ph-fecha]"), paso = cerca(e, "[data-ph-paso]"), mot = cerca(e, "[data-ph-motivo]"), mes = cerca(e, "[data-mes]");
         if (mes && !mes.disabled) p.mes = new Date(p.mes.getFullYear(), p.mes.getMonth() + +mes.dataset.mes, 1);
         else if (f && !f.disabled) { if (p.fecha !== f.dataset.phFecha) p.minutos = null; p.fecha = f.dataset.phFecha; p.paso = 2; }
@@ -1511,6 +1611,17 @@
             aviso(err.message); p.paso = 1; p.fecha = p.minutos = null;
           }
           p.enviando = false; st.phDatos = null; cargarPh();
+        } else if (ma === "preguntar" || ma === "no") p.cancelar = ma === "preguntar";
+        else if (ma && !p.enviando) {
+          p.enviando = true; pPermisos(v);
+          try {
+            if (ma === "enviar") { await api("maternidad", { metodo: "POST", datos: { fecha_parto: p.fecha } }); p.creado = true; }
+            else { await api(`maternidad/${st.maDatos.abierta.id}/cancelar`, { metodo: "POST" }); aviso("Cancelaste tu aviso."); p.creado = false; p.fecha = null; p.mes = null; }
+          } catch (err) {
+            if (err.status === 401) { st.logged = false; return salir(err.message); }
+            aviso(err.message);
+          }
+          p.enviando = p.cancelar = false; p.paso = 1; st.maDatos = null; cargarMa();
         } else if (cerca(e, "#pe-enviar") && !p.enviando) {
           p.enviando = true; pPermisos(v);
           try {
@@ -1524,17 +1635,7 @@
       } else return;
       pPermisos(v);
     };
-    if (st.ph) return st.ph.especial ? pEspecial(v) : pHoras(v);
-    const sel = [...PERMISOS, ...PERMISOS_ESPECIALES].find(p => p.id === st.permiso);
-    if (sel) {
-      v.innerHTML = `<section class="panel panel-pad permiso-pronto">
-          <span class="ic">${ico(sel.ic)}</span>
-          <h2>${sel.n}</h2>
-          <p>Esta solicitud todavía no está disponible en el kiosco. Por ahora, pídela con tu supervisor o en RH.</p>
-          <button class="boton claro" data-volver-permisos>${ico("i-izq")}Regresar</button>
-        </section>`;
-      return;
-    }
+    if (st.ph) return st.ph.maternidad ? pMaternidad(v) : st.ph.especial ? pEspecial(v) : pHoras(v);
     const disp = disponibles();
     const saldo = !st.vac ? "" : disp === null ? "Saldo no disponible" : `<b>${fmtDias(Math.max(0, disp))}</b> ${disp === 1 ? "día disponible" : "días disponibles"}`;
     const boton = p => `<button class="canal" ${p.ir ? `data-ir="${p.ir}"` : `data-permiso="${p.id}"`}><span class="canal-ic">${ico(p.ic)}</span><span class="canal-nombre">${p.n}</span>${p.id === "vacaciones" && saldo ? `<span class="canal-dato">${saldo}</span>` : p.nota ? `<span class="canal-dato">${p.nota}</span>` : ""}</button>`;
@@ -2394,9 +2495,9 @@
   const PANTALLAS = {
     recibos: { t: "Prenómina", s: "Tu asistencia de la semana", pintar: pRecibos, entrar() { cargarPrenomina(); } },
     cartas: { t: "Cartas y constancias", s: "Selecciona el trámite", pintar: pCartas, entrar() { st.cartaSel = null; st.cartaEnviada = null; st.misCartas = null; } },
-    permisos: { t: "Vacaciones y permisos", s: "Selecciona qué quieres solicitar", pintar: pPermisos, entrar() { st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null; } },
+    permisos: { t: "Vacaciones y permisos", s: "Selecciona qué quieres solicitar", pintar: pPermisos, entrar() { st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null; st.maDatos = null; } },
     caseta: { t: "Caseta", s: "Permisos de hoy y gafetes perdidos", pintar: pCaseta, entrar() { st.casetaAccion = null; cargarCaseta(); } },
-    problema: { t: "Te escuchamos", s: "Envía tu reporte a RH", pintar: pProblema, entrar() { if (st.prob.paso === 4) st.prob = nuevoProb(); cargarDatosP(); cargarGafetes(); } },
+    problema: { t: "Te escuchamos", s: "Envía tu reporte a RH", pintar: pProblema, entrar() { if (st.prob.paso === 4) st.prob = nuevoProb(); cargarDatosP(); cargarGafetes(); cargarTickets(); } },
     datos: { t: "Mis datos", s: "Información personal", pintar: pDatos },
     "mis-vacaciones": { t: "Mis solicitudes de vacaciones", s: "En qué va cada una", pintar: pMisVac, entrar() { if (st.vStep !== "elegir") st.vStep = "elegir"; } },
     solicitudes: { t: "Solicitudes de mi equipo", s: "Vacaciones y permisos de tu equipo por aprobar", pintar: pEquipo, entrar() { st.eq = null; st.eqAccion = null; } },

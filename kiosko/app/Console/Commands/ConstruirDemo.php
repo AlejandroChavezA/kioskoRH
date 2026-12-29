@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Http\Controllers\Admin\VacacionController;
 use App\Models\PermisoEspecial;
+use App\Models\Reporte;
 use App\Models\ReporteGafete;
 use App\Models\SolicitudCarta;
 use App\Models\SolicitudDato;
@@ -12,6 +13,7 @@ use App\Models\Voto;
 use App\Support\Cartas;
 use App\Support\Evaluacion;
 use App\Support\Panel;
+use App\Support\Reportes;
 use Database\Seeders\UsuarioPruebaSeeder;
 use Illuminate\Console\Command;
 use Illuminate\Support\Arr;
@@ -134,6 +136,7 @@ class ConstruirDemo extends Command
                 'saldos' => ['columnas' => $saldosConfig['columnas'], 'obligatorias' => $saldosConfig['obligatorias'], 'encabezados' => $saldosConfig['encabezados']],
             ],
             'datos' => ['datos' => SolicitudDato::DATOS, 'para_empleado' => SolicitudDato::PARA_EMPLEADO],
+            'reportes' => ['temas' => Reportes::TEMAS, 'cuando' => Reportes::CUANDO, 'con_cuando' => Reportes::CON_CUANDO, 'con_ruta' => Reportes::CON_RUTA, 'rutas' => Reportes::RUTAS, 'para_empleado' => Reporte::PARA_EMPLEADO],
             'especiales' => ['tipos' => PermisoEspecial::TIPOS, 'familiares' => PermisoEspecial::FAMILIARES],
             'gafetes' => ['que' => ReporteGafete::QUE, 'para_empleado' => ReporteGafete::PARA_EMPLEADO],
             // números de quien tiene el perfil caseta (555555)

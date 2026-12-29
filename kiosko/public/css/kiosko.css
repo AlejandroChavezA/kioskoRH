@@ -921,13 +921,6 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
    el contenido va arriba, no centrado, y el nombre siempre aparta dos renglones para que las notas queden parejas */
 .permisos .canal { justify-content: flex-start; padding-top: calc(var(--t) * .11); }
 .permisos .canal-nombre { min-height: 2.3em; display: flex; align-items: flex-start; justify-content: center; }
-#v-gen > .panel.permiso-pronto { min-height: 100%; }
-.permiso-pronto { display: grid; justify-items: center; align-content: center; gap: 18px; text-align: center; }
-.permiso-pronto .ic { width: 104px; height: 104px; border-radius: 30px; background: var(--agua-claro); color: var(--agua); display: grid; place-items: center; }
-.permiso-pronto .ic svg { width: 58px; height: 58px; }
-.permiso-pronto h2 { font-size: 40px; font-weight: 700; }
-.permiso-pronto p { font-size: 22px; color: var(--tinta-suave); max-width: 36ch; }
-.permiso-pronto .boton { width: auto; min-width: 260px; }
 
 /* llegar tarde / salir temprano: días y horas en botones grandes; tres toques */
 .ph-izq { display: grid; gap: 14px; align-content: start; }
@@ -956,6 +949,9 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .ph-dur { font-size: 21px; color: var(--tinta-suave); min-height: 1.4em; }
 .ph-dur b { color: var(--tinta); }
 .ph-nota { font-size: 18px; color: var(--tinta-suave); margin-top: -6px; }
+.ma-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ma-pasos ol { margin: 0 0 16px; padding-left: 26px; display: grid; gap: 10px; font-size: 20px; line-height: 1.4; }
+.ma-pasos .saldo-nota + .saldo-nota { margin-top: 10px; }
 .listo.pe-listo p.creada-dato { max-width: 80ch; }
 .pe-izq .renglon { padding: 10px 0; }
 @media (max-height: 760px) and (min-width: 821px) {
@@ -1110,6 +1106,12 @@ body .fila-teclas .tecla-borrar, body .fila-teclas .tecla-limpiar { flex: 1.8 1 
 .dato-hijos .boton { width: 72px; min-height: 64px; padding: 0; }
 .dato-hijos b { font-size: 44px; min-width: 60px; text-align: center; }
 .dato-sol .fila { cursor: default; }
+@media (max-height: 760px) and (min-width: 821px) {
+  .rep-izq > .listo:not(.dato-listo) { padding: 0 20px; gap: 6px; }
+  .rep-izq > .listo:not(.dato-listo) .palomita { width: 68px; height: 68px; }
+  .rep-izq > .listo:not(.dato-listo) h2 { font-size: 36px; }
+  .rep-izq > .listo:not(.dato-listo) .folio b { font-size: 40px; }
+}
 .listo.dato-listo { padding: 16px 24px; gap: 10px; }
 .listo.dato-listo h2 { font-size: 36px; }
 .listo.dato-listo .folio b { font-size: 44px; }

@@ -4,24 +4,6 @@
   const ES_SUPER = PANEL.rol === "super_admin";
   const NOMBRE_PILA = String(PANEL.nombre).split(" ")[0].replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   // ================= Datos de ejemplo =================
-  const EMP = {
-    "004218": { n: "María Guadalupe Hernández Ruiz", p: "Operadora de ensamble", a: "Línea 3", t: "Matutino", ing: "14 mar 2023", sd: 420, saldo: 12 },
-    "003951": { n: "José Luis Ramírez Torres", p: "Operador de inyección", a: "Línea 1", t: "Vespertino", ing: "2 ago 2021", sd: 445, saldo: 9 },
-    "005102": { n: "Ana Karen Morales Díaz", p: "Inspectora de calidad", a: "Calidad", t: "Matutino", ing: "20 ene 2024", sd: 460, saldo: 14 },
-    "002877": { n: "Juan Carlos Vega Flores", p: "Técnico de mantenimiento", a: "Mantenimiento", t: "Nocturno", ing: "11 may 2019", sd: 610, saldo: 20 },
-    "004630": { n: "Rosa Elena Castillo Peña", p: "Operadora de ensamble", a: "Línea 3", t: "Matutino", ing: "3 oct 2022", sd: 420, saldo: 6 },
-    "005377": { n: "Luis Fernando Ortega Silva", p: "Almacenista", a: "Almacén", t: "Matutino", ing: "15 jul 2025", sd: 400, saldo: 12 },
-    "003310": { n: "Patricia Navarro Gómez", p: "Supervisora de línea", a: "Línea 2", t: "Vespertino", ing: "28 feb 2020", sd: 720, saldo: 18 },
-    "004899": { n: "Miguel Ángel Reyes Cruz", p: "Operador de ensamble", a: "Línea 3", t: "Matutino", ing: "9 jun 2023", sd: 420, saldo: 16 },
-  };
-  const TICKETS = [
-    { id: "TKT-0880", no: "005102", tema: "Transporte", t: "El camión no pasó o pasó tarde", cuando: "", fecha: "25 nov", dias: 1, e: "nuevo", hilo: [] },
-    { id: "TKT-0879", no: "004899", tema: "Pago", t: "Duda sobre un descuento", cuando: "Esta quincena", fecha: "24 nov", dias: 2, e: "nuevo", hilo: [] },
-    { id: "TKT-0876", no: "005377", tema: "Comedor", t: "Calidad de la comida", cuando: "", fecha: "21 nov", dias: 5, e: "nuevo", hilo: [] },
-    { id: "TKT-0874", no: "003951", tema: "Pago", t: "Falta pago de tiempo extra", cuando: "Esta quincena", fecha: "20 nov", dias: 6, e: "proceso", hilo: [{ rh: true, de: "Daniela Fuentes", txt: "Lo estoy revisando con tu supervisor. Te aviso el viernes." }] },
-    { id: "TKT-0871", no: "004218", tema: "Checadas", t: "Falta un registro de checada", cuando: "La quincena pasada", fecha: "13 nov", dias: 13, e: "proceso", hilo: [{ rh: true, de: "Laura Méndez", txt: "Ya lo revisé con tu supervisor. La checada se corrige y el pago sale en la quincena 22." }] },
-    { id: "TKT-0862", no: "003310", tema: "Datos personales", t: "Cambio de domicilio", cuando: "", fecha: "10 nov", dias: 16, e: "cerrado", hilo: [{ rh: true, de: "Laura Méndez", txt: "Listo, ya quedó tu nuevo domicilio." }] },
-  ];
   // Avisos de la cinta del kiosco: cada uno es un banner (imagen horizontal) y, si se quiere, un cartel que se
   // abre al tocarlo. La maqueta los guarda en localStorage para que el kiosco (mismo servidor y navegador)
   // los muestre; en el sistema real se guardan en el servidor. `banner` va en la cinta, `img` es el cartel.
@@ -44,7 +26,6 @@
   const HOY = "2026-11-25";
   // sesiones de kiosco, 12 al 25 de noviembre (domingo la planta no abre)
   const SESIONES = [["jue", 12, 138], ["vie", 13, 151], ["sáb", 14, 96], ["dom", 15, 0], ["lun", 16, 144], ["mar", 17, 139], ["mié", 18, 152], ["jue", 19, 147], ["vie", 20, 158], ["sáb", 21, 102], ["dom", 22, 0], ["lun", 23, 149], ["mar", 24, 155], ["mié", 25, 148]];
-  const POR_TEMA = [["Pago", 14], ["Checadas", 11], ["Transporte", 7], ["Comedor", 5], ["Datos personales", 3]];
   const CAMPOS = [
     { k: "telefono", l: "Teléfono celular", tipo: "Texto", on: true, ob: false, ej: "442 123 4567" },
     { k: "contacto", l: "Contacto de emergencia", tipo: "Texto", on: true, ob: true, ej: "Jorge Hernández, 442 765 4321" },
@@ -68,7 +49,7 @@
   // ================= Estado =================
   const st = {
     rol: ES_SUPER ? "ti" : "rh", ruta: "inicio", vacFiltro: "ok", vacSel: null, rechazo: false, vacs: null, vacsError: null, vacEnviando: false,
-    tkFiltro: "abiertos", tkSel: "TKT-0880", busca: "", empPagina: 1, bitFiltro: "todo", imps: null, impsError: null,
+    tkFiltro: "abiertos", tkSel: null, reportes: null, reportesError: null, busca: "", empPagina: 1, bitFiltro: "todo", imps: null, impsError: null,
     comNuevo: { t: "", f: "", desde: "2026-11-26", hasta: "2026-12-11", banner: null, bannerArchivo: "", img: null, archivo: "" },
     imp: null, params: { sesion: 2, pin: 3, anticip: 3, retencion: 5 },
   };
@@ -86,7 +67,7 @@
     vacaciones: ["Vacaciones", "Reporte de vacaciones y permisos sin goce. Los aprueba el jefe directo en el kiosco"],
     reportes: ["Reportes", "Lo que los empleados mandaron desde el kiosco"],
     cartas: ["Cartas por imprimir", "Las que piden en el kiosco se juntan aquí; imprímelas de una vez"],
-    datos: ["Datos personales", "Cambios de domicilio, teléfono e hijos pedidos en el kiosco, y actas de permisos por matrimonio o fallecimiento"],
+    datos: ["Datos personales", "Cambios de domicilio, teléfono e hijos pedidos en el kiosco, actas de permisos por matrimonio o fallecimiento y licencias de maternidad"],
     gafetes: ["Gafetes y accesos", "Gafetes y tarjetas de acceso perdidos, reportados en el kiosco: solicitud de pago, pago en Laborales y entrega en caseta"],
     comunicados: ["Comunicados", "Avisos de la cinta de los kioscos"],
     evaluaciones: ["Evaluaciones de desempeño", "Las llenan los jefes en el kiosco; el empleado la confirma y aquí se imprime para firmar"],
@@ -223,7 +204,20 @@
   function bitacora(quien, accion, det, tipo) { BITACORA.unshift(["Hoy " + new Date().toLocaleTimeString("es-MX", { hour: "2-digit", minute: "2-digit", hour12: false }), quien, accion, det, tipo]); }
   const yo = () => PANEL.nombre;
   const pendVac = () => (st.vacs || []).filter(v => v.estado === "con_rh").length;
-  const abiertos = () => TICKETS.filter(t => t.e !== "cerrado").length;
+  // Reportes de "Te escuchamos" (Pago, Transporte, Comedor, Checadas, Quejas): RH los contesta y el empleado lo lee en el kiosco
+  const PUEDE_REP = ES_SUPER || PANEL.secciones.includes("reportes");
+  const reportes = () => st.reportes?.reportes || [];
+  async function cargarReportes() {
+    if (!PUEDE_REP) return;
+    try { st.reportes = await api("reportes"); st.reportesError = null; }
+    catch (e) { st.reportes = st.reportes || { reportes: [], por_tema: [] }; st.reportesError = e.message; }
+  }
+  if (PUEDE_REP) {
+    cargarReportes().then(pintarNav);
+    // cada minuto; no repinta si RH está escribiendo una respuesta
+    setInterval(async () => { await cargarReportes(); pintarNav(); if (st.ruta === "reportes" && !$("#respuesta")?.value.trim()) VISTAS.reportes(); }, 60000);
+  }
+  const abiertos = () => reportes().filter(t => t.estado !== "cerrado").length;
   const pendCartas = () => porImprimir().length;
   const estadoVac = { pend: ["Por revisar", "pend"], ok: ["Aprobada", "ok"], no: ["Rechazada", "no"] };
   const estadoTk = { nuevo: ["Nuevo", "pend"], proceso: ["En proceso", "info"], cerrado: ["Resuelto", "ok"] };
@@ -232,7 +226,7 @@
 
   // ================= Navegación =================
   function pintarNav() {
-    const cuentas = { vacaciones: pendVac(), reportes: TICKETS.filter(t => t.e === "nuevo").length, cartas: pendCartas(), datos: (st.datosP?.solicitudes || []).filter(s => s.estado === "pendiente").length + (st.datosP?.actas || []).filter(p => !p.documento_recibido).length, gafetes: (st.gafetes?.reportes || []).filter(r => r.estado === "pendiente" || r.estado === "pago_solicitado").length };
+    const cuentas = { vacaciones: pendVac(), reportes: reportes().filter(t => t.estado === "nuevo").length, cartas: pendCartas(), datos: (st.datosP?.solicitudes || []).filter(s => s.estado === "pendiente").length + (st.datosP?.actas || []).filter(p => !p.documento_recibido).length + (st.datosP?.maternidad || []).filter(m => m.estado === "en_rh").length, gafetes: (st.gafetes?.reportes || []).filter(r => r.estado === "pendiente" || r.estado === "pago_solicitado").length };
     $("#nav").innerHTML = GRUPOS.map(([titulo, items]) => `<div class="nav-titulo">${titulo}</div>` +
       items.map(([r, n, i]) => `<button class="nav-btn ${st.ruta === r ? "on" : ""}" data-ruta="${r}">${ico(i)}${n}${cuentas[r] ? `<span class="cuenta num">${cuentas[r]}</span>` : ""}</button>`).join("")).join("");
     $("#yo-nom").textContent = PANEL.nombre;
@@ -293,14 +287,14 @@
   const VISTAS = {};
 
   VISTAS["rh/inicio"] = () => {
-    const viejos = TICKETS.filter(t => t.e !== "cerrado" && t.dias > 2).length;
-    if ((PUEDE_VAC && !st.vacs) || (PUEDE_CARTAS && !st.cartas)) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; Promise.all([PUEDE_VAC && !st.vacs ? cargarVacs() : null, PUEDE_CARTAS && !st.cartas ? cargarCartas() : null]).then(() => st.ruta === "inicio" && pintar()); return; }
+    const viejos = reportes().filter(t => t.estado !== "cerrado" && t.dias > 2).length, porTema = st.reportes?.por_tema || [];
+    if ((PUEDE_VAC && !st.vacs) || (PUEDE_CARTAS && !st.cartas) || (PUEDE_REP && !st.reportes)) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; Promise.all([PUEDE_VAC && !st.vacs ? cargarVacs() : null, PUEDE_CARTAS && !st.cartas ? cargarCartas() : null, PUEDE_REP && !st.reportes ? cargarReportes() : null]).then(() => st.ruta === "inicio" && pintar()); return; }
     const cartas = porImprimir();
     const pend = (st.vacs || []).filter(v => v.estado === "con_rh").slice(-3), semana = recientes(7);
     $("#main").innerHTML = `
       <div class="rejilla r-4">
         <div class="tarjeta dato clave"><span class="etq">Vacaciones aprobadas, 7 días</span><span class="valor num">${semana.length}</span><span class="nota">${semana.filter(v => v.dias_sin_goce > 0).length} con días sin goce de sueldo${pendVac() ? `. ${pendVac()} sin jefe por revisar` : ""}</span></div>
-        <div class="tarjeta dato"><span class="etq">Reportes abiertos</span><span class="valor num">${abiertos()}</span><span class="nota ${viejos ? "alerta" : ""}">${viejos} llevan más de 2 días</span></div>
+        <div class="tarjeta dato"><span class="etq">Reportes abiertos</span><span class="valor num">${PUEDE_REP ? abiertos() : "—"}</span><span class="nota ${viejos ? "alerta" : ""}">${!PUEDE_REP ? "No tienes esta sección" : `${viejos} ${viejos === 1 ? "lleva" : "llevan"} más de 2 días`}</span></div>
         <div class="tarjeta dato"><span class="etq">Cartas por imprimir</span><span class="valor num">${pendCartas()}</span><span class="nota">${cartas.length ? `La más antigua: ${horaCarta(cartas[0].pedida)}` : "No hay pendientes"}</span></div>
         <div class="tarjeta dato"><span class="etq">Sesiones en kioscos hoy</span><span class="valor num">${SESIONES.at(-1)[2]}</span><span class="nota">Ayer fueron ${SESIONES.at(-2)[2]}</span></div>
       </div>
@@ -311,9 +305,10 @@
           ${barras(SESIONES)}
         </section>
         <section class="tarjeta">
-          <div class="cab"><div><h2>Reportes por tema</h2><p>Noviembre</p></div></div>
-          ${barrasH(POR_TEMA)}
-          <p class="nota" style="font-size:13px;color:var(--suave);margin-top:14px">"Mi pago" es el tema con más reportes este mes.</p>
+          <div class="cab"><div><h2>Reportes por tema</h2><p>Este mes</p></div></div>
+          ${porTema.length ? `${barrasH(porTema)}
+          ${porTema[0][1] > (porTema[1]?.[1] || 0) ? `<p class="nota" style="font-size:13px;color:var(--suave);margin-top:14px">"${esc(porTema[0][0])}" es el tema con más reportes este mes.</p>` : ""}`
+            : `<div class="vacio"><b>${PUEDE_REP ? "Sin reportes este mes" : "No tienes esta sección"}</b></div>`}
         </section>
       </div>
       ${PUEDE_CARTAS ? `<section class="tarjeta cartas-inicio">
@@ -416,45 +411,54 @@
   };
 
   VISTAS.reportes = () => {
+    if (!st.reportes) { $("#main").innerHTML = `<div class="vacio"><b>Cargando…</b></div>`; cargarReportes().then(() => st.ruta === "reportes" && pintar()); return; }
     const filtros = [["abiertos", "Abiertos"], ["nuevo", "Nuevos"], ["proceso", "En proceso"], ["cerrado", "Resueltos"]];
-    const pasa = t => st.tkFiltro === "abiertos" ? t.e !== "cerrado" : t.e === st.tkFiltro;
-    const lista = TICKETS.filter(pasa);
+    const pasa = (t, f) => f === "abiertos" ? t.estado !== "cerrado" : t.estado === f;
+    const todos = reportes(), lista = todos.filter(t => pasa(t, st.tkFiltro));
     if (!lista.some(t => t.id === st.tkSel)) st.tkSel = lista[0]?.id;
-    const t = TICKETS.find(x => x.id === st.tkSel), e = t && EMP[t.no];
-    const det = !t ? `<div class="vacio">${ico("i-palomita")}<b>Sin reportes en esta lista</b></div>` : `
+    const t = lista.find(x => x.id === st.tkSel), e = t?.empleado, vacio = todos.length ? "Nada en esta lista" : "Todavía no hay reportes";
+    const det = !t ? `<div class="vacio">${ico("i-palomita")}<b>${vacio}</b><span>Aparecen aquí en cuanto alguien reporta algo en "Te escuchamos".</span></div>` : `
       <div class="detalle">
-        <div class="cab" style="margin:0"><div><h2>${t.t}</h2><p>${t.tema}. ${t.id}, enviado el ${t.fecha}</p></div>${chip(estadoTk[t.e])}</div>
+        <div class="cab" style="margin:0"><div><h2>${esc(t.motivo)}</h2><p>${esc(t.tema_nombre)}. ${esc(t.folio)}, enviado el ${horaCarta(t.creado)}</p></div>${chip(estadoTk[t.estado])}</div>
         <div class="renglones">
-          <div class="renglon"><span>Empleado</span><b>${e.n}</b></div>
-          <div class="renglon"><span>Área y turno</span><b>${e.a}, ${e.t.toLowerCase()}</b></div>
-          ${t.cuando ? `<div class="renglon"><span>Cuándo pasó</span><b>${t.cuando}</b></div>` : ""}
+          <div class="renglon"><span>Empleado</span><b>${esc(e.nombre)}. No. ${esc(e.numero)}</b></div>
+          <div class="renglon"><span>Área y turno</span><b>${txt(e.seccion)}, ${txt(e.turno)}</b></div>
+          ${t.cuando ? `<div class="renglon"><span>Cuándo pasó</span><b>${esc(t.cuando)}</b></div>` : ""}
+          ${t.ruta ? `<div class="renglon"><span>Ruta</span><b>${esc(t.ruta)}</b></div>` : ""}
         </div>
         <div class="hilo">
-          <div class="burbuja"><span class="de">${e.n.split(" ")[0]}, desde el kiosco</span>${t.t}${t.cuando ? `. ${t.cuando}.` : "."}</div>
-          ${t.hilo.map(h => `<div class="burbuja rh"><span class="de">${h.de}</span>${esc(h.txt)}</div>`).join("")}
+          <div class="burbuja"><span class="de">${esc(e.nombre.split(" ")[0])}, desde el kiosco</span>${esc(t.comentario || t.motivo)}</div>
+          ${t.respuestas.map(h => `<div class="burbuja rh"><span class="de">${esc(h.de)}, ${horaCarta(h.cuando)}</span>${esc(h.texto)}</div>`).join("")}
         </div>
-        ${t.e !== "cerrado" ? `
-          <div class="campo"><label for="respuesta">Responder</label><textarea id="respuesta" placeholder="Escribe en lenguaje sencillo. El empleado lo lee en el kiosco."></textarea></div>
+        ${t.respuestas.length ? `<p class="nota" style="font-size:13px;color:var(--suave);margin:0">${t.sin_leer ? "Todavía no lee tu última respuesta." : "Ya leyó tu última respuesta."}</p>` : ""}
+        ${t.estado !== "cerrado" ? `
+          <div class="campo"><label for="respuesta">Responder</label><textarea id="respuesta" maxlength="1000" placeholder="Escribe en lenguaje sencillo. El empleado lo lee en el kiosco."></textarea></div>
           <div class="acciones" style="justify-content:flex-start"><button class="boton" id="responder">${ico("i-chat")}Enviar respuesta</button><button class="boton claro" id="resolver">${ico("i-palomita")}Marcar como resuelto</button></div>` : ""}
       </div>`;
     $("#main").innerHTML = `
-      <div class="filtros">${filtros.map(([k, n]) => `<button class="filtro ${st.tkFiltro === k ? "on" : ""}" data-f="${k}">${n}<span class="n num">${TICKETS.filter(x => k === "abiertos" ? x.e !== "cerrado" : x.e === k).length}</span></button>`).join("")}</div>
+      ${st.reportesError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.reportesError)}</span></div>` : ""}
+      <div class="filtros">${filtros.map(([k, n]) => `<button class="filtro ${st.tkFiltro === k ? "on" : ""}" data-f="${k}">${n}<span class="n num">${todos.filter(x => pasa(x, k)).length}</span></button>`).join("")}</div>
       <div class="rejilla r-2-3">
         <section class="tarjeta"><div class="lista">${lista.map(x => `
           <button class="item ${x.id === st.tkSel ? "on" : ""}" data-tk="${x.id}"><span class="ic">${ico("i-chat")}</span>
-            <span class="txt"><b>${x.t}</b><span>${EMP[x.no].n.split(" ").slice(0, 2).join(" ")}. ${x.tema}</span></span>
-            ${x.e !== "cerrado" && x.dias > 2 ? `<span class="estado pend">${x.dias} días</span>` : `<span class="estado gris">${x.fecha}</span>`}</button>`).join("") || `<div class="vacio"><b>Nada por aquí</b></div>`}</div></section>
+            <span class="txt"><b>${esc(x.motivo)}</b><span>${esc(x.empleado.nombre)}. ${esc(x.tema_nombre)}</span></span>
+            ${x.estado !== "cerrado" && x.dias > 2 ? `<span class="estado pend">${x.dias} días</span>` : `<span class="estado gris">${horaCarta(x.creado)}</span>`}</button>`).join("") || `<div class="vacio"><b>${vacio}</b></div>`}</div></section>
         <section class="tarjeta">${det}</section>
       </div>`;
-    $("#main").onclick = ev => {
+    $("#main").onclick = async ev => {
       const f = ev.target.closest("[data-f]"); if (f) { st.tkFiltro = f.dataset.f; return VISTAS.reportes(); }
-      const r = ev.target.closest("[data-tk]"); if (r) { st.tkSel = r.dataset.tk; return VISTAS.reportes(); }
-      if (ev.target.closest("#responder")) {
-        const txt = $("#respuesta").value.trim(); if (!txt) { $("#respuesta").focus(); return toast("Escribe la respuesta antes de enviarla."); }
-        t.hilo.push({ rh: true, de: yo(), txt }); if (t.e === "nuevo") t.e = "proceso";
-        bitacora(yo(), "Respondió un reporte", t.id, "accion"); toast("Enviada. El empleado la ve en el kiosco."); return pintar();
-      }
-      if (ev.target.closest("#resolver")) { t.e = "cerrado"; bitacora(yo(), "Resolvió un reporte", t.id, "accion"); toast("Reporte resuelto."); return pintar(); }
+      const r = ev.target.closest("[data-tk]"); if (r) { st.tkSel = +r.dataset.tk; return VISTAS.reportes(); }
+      const resp = ev.target.closest("#responder"), res = ev.target.closest("#resolver");
+      if (!resp && !res) return;
+      const texto = $("#respuesta").value.trim();
+      if (resp && !texto) { $("#respuesta").focus(); return toast("Escribe la respuesta antes de enviarla."); }
+      if (res && texto) { $("#respuesta").focus(); return toast("Tienes una respuesta sin enviar. Envíala o bórrala antes de resolver."); }
+      (resp || res).disabled = true;
+      try {
+        await api(`reportes/${t.id}/${resp ? "responder" : "resolver"}`, { metodo: "POST", datos: resp ? { texto } : {} });
+        await cargarReportes(); toast(resp ? "Enviada. El empleado la ve en el kiosco." : "Reporte resuelto. El empleado lo ve en el kiosco.");
+      } catch (err) { (resp || res).disabled = false; return toast(err.message); }
+      pintar();
     };
   };
 
@@ -535,6 +539,15 @@
         <td><b>${esc(p.tipo_nombre)}</b><span class="sub">${dias(p)}${p.familiar ? `. ${esc(p.familiar)}` : ""}</span><span class="sub">Aprobó: ${txt(p.jefe)}</span></td>
         <td>${doc(p)}</td>
         <td class="der">${p.documento_recibido ? `${chip(["Recibida", "ok"])}<span class="sub">${horaCarta(p.recibida)}. ${txt(p.rh_quien)}</span>` : `<button class="boton mini" data-acta="${p.id}">${ico("i-palomita")}Trajo su acta</button>`}</td></tr>`;
+    // maternidad: fechas estimadas hasta que trae la incapacidad del IMSS; RH pone las definitivas y las puede corregir
+    const mats = st.datosP.maternidad || [], matsPend = mats.filter(m => m.estado === "en_rh");
+    const filaMat = m => `<tr><td class="num">${esc(m.folio)}<span class="sub">${horaCarta(m.enviada)}</span></td><td>${emp(m)}</td>
+        <td>${fechaCorta(m.fecha_parto)}</td>
+        <td>${fechaCorta(m.inicio)} al ${fechaCorta(m.fin)}<span class="sub">${m.estado === "en_rh" ? "Estimadas" : `De la incapacidad. Regresa: ${fechaCorta(m.regreso)}`}</span></td>
+        <td class="der">${st.matEditar === m.id
+          ? `<div class="rechazo-dato mat-fechas"><label>Del <input type="date" id="mat-inicio" value="${m.inicio}"></label><label>al <input type="date" id="mat-fin" value="${m.fin}"></label><button class="boton mini" data-mat-guardar="${m.id}">Guardar</button><button class="boton claro mini" data-mat-no>Cancelar</button></div>`
+          : m.estado === "en_rh" ? `<button class="boton mini" data-mat="${m.id}">${ico("i-palomita")}Trajo su incapacidad</button>`
+          : `${chip(["Registrada", "ok"])} <button class="boton claro mini" data-mat="${m.id}">Corregir fechas</button><span class="sub">${txt(m.rh_quien)}</span>`}</td></tr>`;
     $("#main").innerHTML = `
       ${st.datosPError ? `<div class="aviso-linea error">${ico("i-alerta")}<span>${esc(st.datosPError)}</span></div>` : ""}
       <section class="tarjeta">
@@ -544,6 +557,12 @@
           <tbody>${pend.map(filaPend).join("")}</tbody></table></div>`
           : `<div class="vacio"><b>Todo al día</b><span>Aparecen aquí en cuanto alguien pide un cambio en el kiosco.</span></div>`}
       </section>
+      ${mats.length ? `<section class="tarjeta">
+        <div class="cab"><div><h2>Licencias de maternidad</h2><p>${matsPend.length ? `${matsPend.length} por registrar. ` : ""}Nadie las aprueba: es un derecho. Pon las fechas de la incapacidad del IMSS cuando la traiga. Su jefe no las ve en el kiosco; avísale tú.</p></div></div>
+        <div class="tabla-caja"><table>
+          <thead><tr><th>Folio</th><th>Empleada</th><th>Parto probable</th><th>Licencia</th><th class="der">Acción</th></tr></thead>
+          <tbody>${mats.map(filaMat).join("")}</tbody></table></div>
+      </section>` : ""}
       ${actas.length ? `<section class="tarjeta">
         <div class="cab"><div><h2>Actas de permisos especiales</h2><p>${faltan.length ? `${faltan.length} por recibir. ` : ""}Permisos por matrimonio o fallecimiento que ya aprobó su jefe. Márcala cuando la persona la traiga.</p></div></div>
         <div class="tabla-caja"><table>
@@ -561,6 +580,16 @@
       let b;
       if ((b = ev.target.closest("[data-rechazo]"))) { st.datoRechazo = +b.dataset.rechazo; return pintar(); }
       if (ev.target.closest("[data-cancelar-rechazo]")) { st.datoRechazo = null; return pintar(); }
+      if ((b = ev.target.closest("[data-mat]"))) { st.matEditar = +b.dataset.mat; return pintar(); }
+      if (ev.target.closest("[data-mat-no]")) { st.matEditar = null; return pintar(); }
+      if ((b = ev.target.closest("[data-mat-guardar]"))) {
+        b.disabled = true;
+        try {
+          await api(`datos/maternidad/${b.dataset.matGuardar}/registrar`, { metodo: "POST", datos: { inicio: $("#mat-inicio").value, fin: $("#mat-fin").value } });
+          st.matEditar = null; await cargarDatosP(); toast("Licencia registrada. La empleada ya ve las fechas en el kiosco.");
+        } catch (e) { b.disabled = false; return toast(e.message); }
+        return pintar();
+      }
       if ((b = ev.target.closest("[data-acta]"))) {
         b.disabled = true;
         try { await api(`datos/permisos/${b.dataset.acta}/acta`, { metodo: "POST" }); await cargarDatosP(); toast("Acta recibida. Al empleado ya no le sale el recordatorio."); }

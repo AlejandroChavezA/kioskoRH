@@ -182,11 +182,21 @@
     }
     return res;
   }
+  // licencia de maternidad, como App\Models\LicenciaMaternidad
+  const matDatos = (db, m) => ({ id: m.id, folio: m.folio, fecha_parto: m.fecha_parto, inicio: m.inicio, fin: m.fin,
+    regreso: habilesDespues(new Date(m.fin + "T12:00"), 1, turno(empleado(db, m.empleado_id).turno).dias),
+    estado: m.estado, estado_nombre: { en_rh: "En RH", registrada: "Registrada", cancelada: "Cancelada" }[m.estado], enviada: m.creada });
+  const matAbierta = (db, e) => (db.maternidad || []).filter(m => m.empleado_id === e.id && (m.estado === "en_rh" || (m.estado === "registrada" && m.fin >= ymd(new Date())))).at(-1);
+  // Te escuchamos, como App\Models\Reporte
+  const repDatos = (db, r) => ({ id: r.id, folio: r.folio, tema: r.tema, tema_nombre: D.reportes.temas[r.tema][0], motivo: r.motivo, cuando: r.cuando ?? null, ruta: r.ruta ?? null,
+    comentario: r.comentario ?? null, estado: r.estado, estado_nombre: D.reportes.para_empleado[r.estado], sin_leer: !!r.sin_leer, creado: r.creada,
+    respuestas: r.respuestas.map(x => ({ de: usuario(db, x.user_id)?.nombre ?? "RH", texto: x.texto, cuando: x.creada })) });
+  const repVigentes = (db, dias) => (db.reportes || []).filter(r => r.estado !== "cerrado" || r.sin_leer || r.cerrado >= haceDias(dias)).sort((a, b) => b.id - a.id);
   const diasDocs = () => +(K.datos?.dias_para_documentos ?? 3);
   const datoVencida = s => s.estado === "pendiente" && !!s.documento && !!s.limite && s.limite < ymd(new Date());
   const domicilioDe = e => { const p = [[e.calle, e.numero_exterior].filter(Boolean).join(" "), e.colonia, e.codigo_postal ? `C.P. ${e.codigo_postal}` : null].filter(Boolean); return p.length ? p.join(", ") : null; };
   const datoEmpleado = s => ({ id: s.id, folio: s.folio, dato: s.dato, dato_nombre: DATOS.datos[s.dato].nombre, valor_nuevo: s.valor_nuevo, documento: s.documento,
-    limite: s.limite, vencida: datoVencida(s), estado: s.estado, estado_nombre: DATOS.para_empleado[s.estado], motivo: s.estado === "rechazada" ? s.rh_motivo ?? null : null, pedida: s.creada.slice(0, 10) });
+    limite: s.limite, vencida: datoVencida(s), estado: s.estado, estado_nombre: DATOS.para_empleado[s.estado], motivo: s.estado === "rechazada" ? s.rh_motivo ?? null : null, pedida: s.creada.slice(0, 10), creado: s.creada });
   function jefeDe(db, e) {
     if (!e.clave_supervisor || e.clave_supervisor === e.numero_nomina) return null;
     const c = activos(db).filter(j => j.numero_nomina === e.clave_supervisor && j.id !== e.id);
@@ -395,7 +405,11 @@
         documentos_pendientes: (db.datos || []).filter(s => s.empleado_id === yo.id && s.estado === "pendiente" && s.documento).sort((a, b) => a.limite.localeCompare(b.limite))
           .map(s => ({ folio: s.folio, dato_nombre: DATOS.datos[s.dato].nombre, documento: s.documento, limite: s.limite, vencida: datoVencida(s) }))
           .concat((db.especiales || []).filter(p => p.empleado_id === yo.id && p.estado === "aprobado" && !p.recibida && p.fechas[0] <= ymd(new Date()))
-            .map(p => ({ folio: p.folio, dato_nombre: `Permiso por ${D.especiales.tipos[p.tipo].toLowerCase()}`, documento: K.permisos_especiales[p.tipo].documento, limite: p.limite, vencida: actaVencida(p), permiso: true }))),
+            .map(p => ({ folio: p.folio, dato_nombre: `Permiso por ${D.especiales.tipos[p.tipo].toLowerCase()}`, documento: K.permisos_especiales[p.tipo].documento, limite: p.limite, vencida: actaVencida(p), permiso: true })))
+          .concat((db.maternidad || []).filter(m => m.empleado_id === yo.id && m.estado === "en_rh" && m.inicio <= ymd(masDias(hoy12(), K.maternidad.aviso_dias)))
+            .map(m => ({ folio: m.folio, dato_nombre: "Licencia de maternidad", documento: "incapacidad del IMSS", limite: m.inicio, vencida: m.inicio < ymd(new Date()), permiso: true }))),
+        reportes_abiertos: (db.reportes || []).filter(r => r.empleado_id === yo.id && r.estado !== "cerrado").length,
+        reportes_sin_leer: (db.reportes || []).filter(r => r.empleado_id === yo.id && r.sin_leer).length,
         caseta: esCaseta(db, yo),
         caseta_por_avisar: esCaseta(db, yo) ? (db.gafetes || []).filter(r => r.estado === "pagado").length : null,
         gafetes_listos: (db.gafetes || []).filter(r => r.empleado_id === yo.id && r.estado === "listo").sort((a, b) => a.id - b.id)
@@ -544,6 +558,52 @@
       return { ok: true, estado: p.estado };
     }
 
+    // ---- Te escuchamos
+    if (R === "GET reportes") return { reportes: repVigentes(db, 30).filter(r => r.empleado_id === yo.id).slice(0, 30).map(r => repDatos(db, r)) };
+    if (R === "POST reportes") {
+      const X = D.reportes, com = String(datos.comentario || "").trim();
+      if (!X.temas[datos.tema]) invalido("Selecciona el tema.");
+      if (!X.temas[datos.tema][1].includes(datos.motivo)) invalido("Selecciona el motivo.");
+      const conCuando = X.con_cuando.includes(datos.tema), conRuta = X.con_ruta.includes(datos.motivo);
+      if (conCuando && !X.cuando.includes(datos.cuando)) invalido("Selecciona cuándo ocurrió.");
+      if (conRuta && !X.rutas.includes(datos.ruta)) invalido("Selecciona tu ruta.");
+      if (datos.tema === "quejas" && !com) invalido("Cuéntanos qué pasó.");
+      if (com.length > 500) invalido("El texto es demasiado largo.");
+      const id = sigue(db, "tkt");
+      const r = { id, folio: folio("TKT", id), empleado_id: yo.id, tema: datos.tema, motivo: datos.motivo, cuando: conCuando ? datos.cuando : null, ruta: conRuta ? datos.ruta : null,
+        comentario: com || null, estado: "nuevo", respuestas: [], creada: ahora() };
+      (db.reportes = db.reportes || []).push(r);
+      return new Respuesta(201, repDatos(db, r));
+    }
+    if ((m = R.match(/^POST reportes\/(\d+)\/leido$/))) {
+      const r = (db.reportes || []).find(x => x.id === +m[1] && x.empleado_id === yo.id);
+      if (!r) falla(404, "No se encontró.");
+      r.sin_leer = false;
+      return { ok: true };
+    }
+
+    // ---- Licencia de maternidad: directo a RH
+    if (R === "GET maternidad") {
+      const a = matAbierta(db, yo);
+      return { abierta: a ? matDatos(db, a) : null, desde: ymd(hoy12()), hasta: ymd(masDias(hoy12(), 290)), dias_antes: K.maternidad.dias_antes, dias_despues: K.maternidad.dias_despues };
+    }
+    if (R === "POST maternidad") {
+      const f = String(datos.fecha_parto || "");
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || f < ymd(hoy12()) || f > ymd(masDias(hoy12(), 290))) invalido("Elige en el calendario tu fecha probable de parto.");
+      const ya = matAbierta(db, yo); if (ya) falla(422, `Ya tienes una licencia de maternidad (folio ${ya.folio}).`);
+      const id = sigue(db, "mat"), parto = new Date(f + "T12:00");
+      const m = { id, folio: folio("MAT", id), empleado_id: yo.id, fecha_parto: f, inicio: ymd(masDias(parto, -K.maternidad.dias_antes)), fin: ymd(masDias(parto, K.maternidad.dias_despues - 1)), estado: "en_rh", creada: ahora() };
+      (db.maternidad = db.maternidad || []).push(m);
+      return new Respuesta(201, matDatos(db, m));
+    }
+    if ((m = R.match(/^POST maternidad\/(\d+)\/cancelar$/))) {
+      const l = (db.maternidad || []).find(x => x.id === +m[1] && x.empleado_id === yo.id);
+      if (!l) falla(404, "No se encontró.");
+      if (l.estado !== "en_rh") falla(409, "RH ya la registró. Si hay un cambio, acude a RH.");
+      l.estado = "cancelada";
+      return { ok: true };
+    }
+
     // ---- Permisos especiales: matrimonio y fallecimiento
     if (R === "GET especiales") {
       const desde = ymd(masDias(hoy12(), -30));
@@ -642,7 +702,7 @@
 
     // ---- Gafete y acceso perdidos: RH hace la solicitud de pago y caseta lo ve
     const gafeteEmpleado = r => ({ id: r.id, folio: r.folio, que: r.que, que_nombre: D.gafetes.que[r.que][1], estado: r.estado, estado_nombre: D.gafetes.para_empleado[r.estado],
-      reportado: ymd(new Date(r.creada)), listo: r.listo ? ymd(new Date(r.listo)) : null, entregado: r.entregado ? ymd(new Date(r.entregado)) : null });
+      reportado: ymd(new Date(r.creada)), creado: r.creada, listo: r.listo ? ymd(new Date(r.listo)) : null, entregado: r.entregado ? ymd(new Date(r.entregado)) : null });
     if (R === "GET gafetes") {
       return { reportes: gafVigentes(db, 30).filter(r => r.empleado_id === yo.id).sort((a, b) => b.id - a.id).slice(0, 10).map(gafeteEmpleado) };
     }
@@ -857,6 +917,10 @@
     if (R === "GET datos") {
       const desde = haceDias(30, 0);
       return { datos: Object.fromEntries(Object.entries(DATOS.datos).map(([k, d]) => [k, d.nombre])),
+        maternidad: (db.maternidad || []).filter(x => x.estado === "en_rh" || (x.estado === "registrada" && x.fin >= desde.slice(0, 10))).sort((a, b) => a.inicio.localeCompare(b.inicio)).map(x => {
+          const e = empleado(db, x.empleado_id);
+          return { ...matDatos(db, x), empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto }, registrada: x.registrada ?? null, rh_quien: x.rh_user_id ? usuario(db, x.rh_user_id)?.nombre ?? null : null };
+        }),
         actas: (db.especiales || []).filter(p => p.estado === "aprobado" && (!p.recibida || p.recibida >= desde)).sort((a, b) => a.limite.localeCompare(b.limite)).map(p => {
           const e = empleado(db, p.empleado_id);
           return { ...especialDatos(db, p), vencida: actaVencida(p), empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto },
@@ -869,6 +933,34 @@
             empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto, seccion: e.seccion, turno: e.turno },
             pedida: s.creada, rh_quien: s.rh_user_id ? usuario(db, s.rh_user_id)?.nombre ?? null : null, rh_resuelto_en: s.rh_resuelto ?? null, rh_motivo: s.rh_motivo ?? null };
         }) };
+    }
+    if (R === "GET reportes") {
+      const mes = ymd(new Date()).slice(0, 7), n = {};
+      for (const r of db.reportes || []) if (ymd(new Date(r.creada)).startsWith(mes)) n[r.tema] = (n[r.tema] || 0) + 1;
+      return { reportes: repVigentes(db, 60).map(r => {
+        const e = empleado(db, r.empleado_id);
+        return { ...repDatos(db, r), dias: Math.round((new Date(ymd(new Date()) + "T12:00") - new Date(ymd(new Date(r.creada)) + "T12:00")) / 864e5),
+          empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto, seccion: e.seccion, turno: e.turno } };
+      }), por_tema: Object.entries(n).map(([k, v]) => [D.reportes.temas[k][0], v]).sort((a, b) => b[1] - a[1]) };
+    }
+    if ((m = R.match(/^POST reportes\/(\d+)\/(responder|resolver)$/))) {
+      const r = (db.reportes || []).find(x => x.id === +m[1]), txt = String(datos.texto || "").trim();
+      if (!r) falla(404, "No se encontró.");
+      if (m[2] === "responder" && !txt) invalido("Escribe la respuesta antes de enviarla.");
+      if (r.estado === "cerrado") falla(409, "Este reporte ya está resuelto.");
+      if (m[2] === "responder") { r.respuestas.push({ user_id: u.id, texto: txt.slice(0, 1000), creada: ahora() }); r.estado = "proceso"; r.sin_leer = true; }
+      else { r.estado = "cerrado"; r.cerrado = ahora(); r.cerrado_por = u.id; }
+      return { ok: true };
+    }
+    if ((m = R.match(/^POST datos\/maternidad\/(\d+)\/registrar$/))) {
+      const l = (db.maternidad || []).find(x => x.id === +m[1]), f = /^\d{4}-\d{2}-\d{2}$/;
+      if (!l) falla(404, "No se encontró.");
+      if (!f.test(datos.inicio || "")) invalido("Escribe la fecha de inicio de la incapacidad.");
+      if (!f.test(datos.fin || "")) invalido("Escribe la fecha en que termina la incapacidad.");
+      if (datos.fin <= datos.inicio) invalido("La fecha en que termina debe ser después del inicio.");
+      if (l.estado === "cancelada") falla(409, "La empleada canceló esta solicitud.");
+      Object.assign(l, { inicio: datos.inicio, fin: datos.fin, estado: "registrada", registrada: ahora(), rh_user_id: u.id });
+      return { ok: true };
     }
     if ((m = R.match(/^POST datos\/permisos\/(\d+)\/acta$/))) {
       const p = (db.especiales || []).find(x => x.id === +m[1]);
@@ -1207,7 +1299,7 @@
     for (const s of D.saldos) db.saldos[`${s.planta}|${s.numero_nomina}`] = { saldo: s.saldo, al: alSaldos };
     db.usuarios.push(
       { id: sigue(db, "usr"), nombre: "Super Admin Prueba", usuario: "prueba", password: "11111111", rol: "super_admin", secciones: null, activo: true },
-      { id: sigue(db, "usr"), nombre: "Admin RH Prueba", usuario: "rh.prueba", password: "11111111", rol: "admin_rh", secciones: ["vacaciones", "cartas", "datos", "gafetes", "empleados", "comunicados", "votos", "evaluaciones"], activo: true },
+      { id: sigue(db, "usr"), nombre: "Admin RH Prueba", usuario: "rh.prueba", password: "11111111", rol: "admin_rh", secciones: ["vacaciones", "reportes", "cartas", "datos", "gafetes", "empleados", "comunicados", "votos", "evaluaciones"], activo: true },
     );
     const rh = db.usuarios[1].id;
     const n = num => db.empleados.find(e => e.numero_nomina === num);

@@ -72,6 +72,7 @@ class SolicitudDato extends Model
             'estado_nombre' => self::PARA_EMPLEADO[$this->estado] ?? $this->estado,
             'motivo' => $this->estado === self::RECHAZADA ? $this->rh_motivo : null,
             'pedida' => $this->created_at?->format('Y-m-d'),
+            'creado' => $this->created_at?->toIso8601String(),   // para ordenar "Mis reportes"
         ];
     }
 }

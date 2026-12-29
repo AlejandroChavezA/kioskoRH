@@ -87,6 +87,10 @@ return [
         'fallecimiento' => ['dias' => (int) env('KIOSKO_FALLECIMIENTO_DIAS', 1), 'atras' => 7, 'adelante' => 14, 'documento' => 'acta de defunción', 'dias_documento' => 10],
     ],
 
+    // Licencia de maternidad: seis semanas antes y seis después del parto (Ley Federal del Trabajo, art. 170). El kiosco solo
+    // estima; las fechas buenas son las de la incapacidad del IMSS. `aviso_dias`: desde cuándo se le recuerda llevarla a RH.
+    'maternidad' => ['dias_antes' => 42, 'dias_despues' => 42, 'aviso_dias' => 14],
+
     // Perfil caseta: ve los gafetes perdidos que siguen en trámite y, por cuántos días, los ya entregados
     'caseta' => [
         'dias_entregados' => (int) env('KIOSKO_CASETA_DIAS_ENTREGADOS', 15),

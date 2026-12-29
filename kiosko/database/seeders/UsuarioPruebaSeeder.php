@@ -108,7 +108,7 @@ class UsuarioPruebaSeeder extends Seeder
             'name' => 'Super Admin Prueba', 'password' => '11111111', 'rol' => Panel::SUPER_ADMIN, 'secciones' => null, 'activo' => true,
         ]);
         User::updateOrCreate(['usuario' => 'rh.prueba'], [
-            'name' => 'Admin RH Prueba', 'password' => '11111111', 'rol' => Panel::ADMIN_RH, 'secciones' => ['vacaciones', 'cartas', 'datos', 'gafetes', 'empleados', 'comunicados', 'votos', 'evaluaciones'], 'activo' => true,
+            'name' => 'Admin RH Prueba', 'password' => '11111111', 'rol' => Panel::ADMIN_RH, 'secciones' => ['vacaciones', 'reportes', 'cartas', 'datos', 'gafetes', 'empleados', 'comunicados', 'votos', 'evaluaciones'], 'activo' => true,
         ]);
     }
 }

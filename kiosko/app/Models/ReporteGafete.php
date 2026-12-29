@@ -99,6 +99,7 @@ class ReporteGafete extends Model
             'estado' => $this->estado,
             'estado_nombre' => self::PARA_EMPLEADO[$this->estado] ?? $this->estado,
             'reportado' => $this->created_at?->format('Y-m-d'),
+            'creado' => $this->created_at?->toIso8601String(),   // para ordenar "Mis reportes"
             'listo' => $this->listo_en?->format('Y-m-d'),
             'entregado' => $this->entregado_en?->format('Y-m-d'),
         ];
