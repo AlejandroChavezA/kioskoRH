@@ -361,6 +361,7 @@ php artisan up
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| `There are no commands defined in the "kiosko" namespace` | El servidor tiene una versión anterior del código | Copia la versión nueva (paso 13) y repite el comando |
 | `Failed opening required '…/vendor/autoload.php'` | Falta la carpeta `vendor` (las librerías) | Copia `vendor` desde la USB (paso 1) |
 | `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |
 | `Failed loading Zend extension 'opcache'` | PHP 8.5 y 8.6 ya lo traen integrado | En `php.ini` ponle `;` al inicio a `zend_extension=opcache` |

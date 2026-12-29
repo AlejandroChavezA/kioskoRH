@@ -308,8 +308,12 @@ Para probar el kiosco sin datos reales se pueden crear cinco empleados ficticios
 
 ```powershell
 cd C:\inetpub\kioskoRH\kiosko
+git pull
+php artisan optimize
 php artisan kiosko:empleados-prueba
 ```
+
+`git pull` baja la versión más reciente; sin eso, un servidor instalado antes puede no tener el comando.
 
 Crea solo los empleados del kiosco. No toca los usuarios del panel: ahí entra con tu super admin. Si ya hay empleados reales, el comando se niega.
 
@@ -403,6 +407,8 @@ Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `compo
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| `There are no commands defined in the "kiosko" namespace` | El servidor tiene una versión anterior del código | `git pull`, `php artisan optimize` y repite el comando |
+| `git pull` dice `SSL certificate problem` | Git no reconoce el certificado de la red | `git config --global http.sslBackend schannel` y repite |
 | `Failed opening required '…/vendor/autoload.php'` | Falta la carpeta `vendor` (las librerías) | Paso 6, "Si Composer falla" |
 | `curl error 60` o `SSL certificate problem` en `composer install` | La red no deja que Composer descargue | Paso 6, "Si Composer falla" |
 | `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |
