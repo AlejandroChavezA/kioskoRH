@@ -41,7 +41,6 @@ PHP 8.6 necesita Visual C++ **14.52 o más nuevo**. El enlace de la tabla siempr
    | Archivo | Para qué |
    | --- | --- |
    | `storage/app/plantillas/evaluacion-desempeno.docx` | El Word de la evaluación de desempeño |
-   | `public/assets/membrete/logo.svg` y `pie.svg` | El membrete de las cartas |
    | `public/assets/carteles/banners/*` | Los banners de la cinta de avisos |
    | `public/assets/logos/*.png` (cuando existan) | Los logos de IMSS, Infonavit y Fonacot en Cartas |
 

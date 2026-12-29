@@ -61,7 +61,7 @@ class ConstruirDemo extends Command
         File::ensureDirectoryExists($salida.'/js');
         File::put($salida.'/.demo', "Generada por php artisan demo:construir\n");
 
-        // CSS, JS y assets tal cual (sin los banners ni el membrete del cliente, que están en .gitignore)
+        // CSS, JS y assets tal cual (sin los banners, que están en .gitignore, ni el membrete del cliente: la demo no imprime cartas con él)
         File::copyDirectory(public_path('css'), $salida.'/css');
         foreach (['kiosko.js', 'admin.js'] as $js) {
             File::copy(public_path("js/{$js}"), "{$salida}/js/{$js}");

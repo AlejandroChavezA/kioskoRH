@@ -36,7 +36,6 @@ El código llega al servidor con Git (paso 6), pero estos archivos **no están e
 | Archivo | Para qué |
 | --- | --- |
 | `storage/app/plantillas/evaluacion-desempeno.docx` | El Word de la evaluación de desempeño |
-| `public/assets/membrete/logo.svg` y `pie.svg` | El membrete de las cartas |
 | `public/assets/carteles/banners/*` | Los banners de la cinta de avisos |
 | `public/assets/logos/*.png` (cuando existan) | Los logos de IMSS, Infonavit y Fonacot en Cartas |
 
@@ -428,4 +427,5 @@ Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `compo
 | La importación de un Excel grande se corta | Tiempos de espera | Pasos 4 (`max_execution_time`) y 5 (FastCGI) |
 | La prenómina dice que no hay archivo | La carpeta no existe o no tiene permiso | Paso 8 |
 | Git dice *detected dubious ownership* | La carpeta la creó otro usuario de Windows | `git config --global --add safe.directory C:/inetpub/kioskoRH` |
+| `git pull` dice *untracked working tree files would be overwritten* | Un archivo que antes se copiaba a mano ya viene en el repositorio | Borra del servidor los archivos que nombra el mensaje y repite `git pull` |
 | `git pull` dice *Your local changes would be overwritten* | Alguien editó un archivo del proyecto en el servidor | `git status` muestra cuál; `git checkout -- <archivo>` descarta ese cambio |

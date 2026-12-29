@@ -67,7 +67,7 @@ class CartaController extends Controller
             'empresa' => config('kiosko.cartas.empresa'),
             'firma' => config('kiosko.cartas.firma'),
             'remitente' => Cartas::remitente(),
-            // el membrete del cliente se copia a cada servidor; sin él, la carta sale con el nombre de la empresa en texto
+            // el membrete del cliente viene en el repo; sin él, la carta sale con el nombre de la empresa en texto
             'membrete' => is_file(public_path('assets/membrete/logo.svg')) && is_file(public_path('assets/membrete/pie.svg')),
             'cartas' => $cartas->map(fn (SolicitudCarta $c) => [
                 'folio' => $c->folio,
