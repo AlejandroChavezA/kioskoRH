@@ -5,7 +5,7 @@ Esta guía deja el sistema en una PC o servidor Windows de la intranet:
 - **Kiosco:** `http://IP-DEL-SERVIDOR/`
 - **Panel de administración:** `http://IP-DEL-SERVIDOR/admin`
 
-Funciona sin internet. Lo que haya que descargar se baja en otra PC y se lleva en una USB. Sirve para Windows 10, Windows 11 y Windows Server; cuando un paso cambia en Server, se indica.
+El sistema funciona sin internet. Para instalarlo y actualizarlo hay dos caminos (paso 1): si el servidor tiene internet, baja el código directo del repositorio con Git; si no, todo se lleva en una USB. Sirve para Windows 10, Windows 11 y Windows Server; cuando un paso cambia en Server, se indica.
 
 > La guía anterior, para servir solo las maquetas HTML (`maquetas/`), está en el historial de git.
 
@@ -22,10 +22,21 @@ Funciona sin internet. Lo que haya que descargar se baja en otra PC y se lleva e
 | URL Rewrite 2.1 (x64) | <https://www.iis.net/downloads/microsoft/url-rewrite> | `rewrite_amd64_es-ES.msi` (o `en-US`) |
 | Visual C++ Redistributable 2015–2022 (x64) | <https://aka.ms/vs/17/release/vc_redist.x64.exe> | `vc_redist.x64.exe` |
 | PHP 8.3 o más nuevo, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` que dice *VS16/VS17 x64 Non Thread Safe* |
+| Git para Windows (solo camino A) | <https://git-scm.com/download/win> | `Git-…-64-bit.exe` |
+| Composer (solo camino A) | <https://getcomposer.org/download/> | `Composer-Setup.exe` |
 
 Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Laravel 13 necesita 8.3 o más nueva.
 
-## 1. Preparar la carpeta del proyecto (en la PC de desarrollo)
+## 1. Cómo llega el proyecto al servidor
+
+Hay dos caminos. En los dos, el proyecto queda en `C:\inetpub\kioskoRH\kiosko`.
+
+- **A. El servidor tiene internet (recomendado).** El servidor baja el código directo del repositorio con Git (paso 6) y cada versión nueva llega con `git pull` (paso 13). En la PC de desarrollo solo prepara una USB con los archivos privados de la tabla de abajo; se copian una sola vez.
+- **B. El servidor no tiene internet.** Se prepara una copia limpia en la PC de desarrollo y se lleva completa en una USB (pasos de abajo).
+
+En ningún camino viajan el `.env` ni `database/database.sqlite` de desarrollo: el servidor tiene los suyos y empieza con su propia base vacía.
+
+### Camino B: copia limpia en una USB
 
 1. Haz commit de lo que se va a publicar y saca una copia limpia del repositorio. Así no viajan la base de datos de desarrollo, el `.env`, los logs ni las capturas de prueba:
    ```bash
@@ -35,7 +46,7 @@ Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Larave
    ```
    Si en esa PC no corre Composer, copia la carpeta `vendor/` de tu proyecto de desarrollo dentro de `kioskoRH-publicar/kiosko/`. Funciona igual; solo trae además las herramientas de desarrollo.
 
-2. Agrega los archivos que **no están en el repo** porque son material interno del cliente:
+2. Agrega los archivos que **no están en el repo** porque son material interno del cliente. En el camino A son los únicos que van en la USB, con estas mismas rutas:
 
    | Archivo | Para qué |
    | --- | --- |
@@ -44,7 +55,7 @@ Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Larave
    | `public/assets/carteles/banners/*` | Los banners de la cinta de avisos |
    | `public/assets/logos/*.png` (cuando existan) | Los logos de IMSS, Infonavit y Fonacot en Cartas |
 
-3. **No copies nunca** el `.env` ni `database/database.sqlite` de desarrollo. El servidor empieza con su propia base vacía.
+3. **No copies nunca** el `.env` ni `database/database.sqlite` de desarrollo.
 
 4. Lleva la carpeta `kiosko/` completa en la USB.
 
@@ -114,6 +125,11 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    php -m
    ```
    En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`.
+6. **Solo camino A:** instala Git (`Git-…-64-bit.exe`, siguiente, siguiente con las opciones de fábrica) y Composer (`Composer-Setup.exe`; cuando pregunte por PHP, elige `C:\PHP\php.exe`). Abre otra ventana de PowerShell y revisa:
+   ```powershell
+   git --version
+   composer -V
+   ```
 
 ## 5. Registrar PHP en IIS
 
@@ -135,7 +151,17 @@ En el **Administrador de IIS** (`inetmgr`):
 
 ## 6. Copiar el proyecto y crear el sitio
 
-1. Copia la carpeta `kiosko` de la USB a `C:\inetpub\kioskoRH`. Debe quedar `C:\inetpub\kioskoRH\artisan`, `C:\inetpub\kioskoRH\public\index.php`, etc.
+1. Pon el proyecto en `C:\inetpub\kioskoRH\kiosko`:
+   - **Camino A**, en PowerShell como administrador:
+     ```powershell
+     git clone https://github.com/AlejandroChavezA/kioskoRH.git C:\inetpub\kioskoRH
+     cd C:\inetpub\kioskoRH\kiosko
+     composer install --no-dev --optimize-autoloader
+     ```
+     Luego copia los archivos privados de la USB (paso 1) a las mismas rutas dentro de `C:\inetpub\kioskoRH\kiosko`.
+   - **Camino B:** crea la carpeta `C:\inetpub\kioskoRH` y copia ahí la carpeta `kiosko` de la USB.
+
+   En los dos casos debe quedar `C:\inetpub\kioskoRH\kiosko\artisan`, `C:\inetpub\kioskoRH\kiosko\public\index.php`, etc. Lo demás del repositorio (`maquetas`, `docs`) no se publica: el sitio solo ve `kiosko\public`.
 2. En PowerShell como administrador:
    ```powershell
    Import-Module WebAdministration
@@ -149,8 +175,8 @@ En el **Administrador de IIS** (`inetmgr`):
    Stop-Website -Name 'Default Web Site'
    Set-ItemProperty 'IIS:\Sites\Default Web Site' -Name serverAutoStart -Value $false
 
-   # el sitio apunta a la carpeta PUBLIC, nunca a C:\inetpub\kioskoRH (ahí está el .env)
-   New-Website -Name KioskoRH -PhysicalPath 'C:\inetpub\kioskoRH\public' -ApplicationPool KioskoRH -Port 80
+   # el sitio apunta a la carpeta PUBLIC, nunca a C:\inetpub\kioskoRH\kiosko (ahí está el .env)
+   New-Website -Name KioskoRH -PhysicalPath 'C:\inetpub\kioskoRH\kiosko\public' -ApplicationPool KioskoRH -Port 80
 
    # que PHP corra con la cuenta del grupo de aplicaciones (la que tiene los permisos del paso 7)
    Set-WebConfigurationProperty -PSPath 'MACHINE/WEBROOT/APPHOST' -Location 'KioskoRH' `
@@ -167,9 +193,9 @@ En PowerShell como administrador:
 
 ```powershell
 $id = 'IIS AppPool\KioskoRH'
-icacls C:\inetpub\kioskoRH /grant "${id}:(OI)(CI)RX" /T /Q
+icacls C:\inetpub\kioskoRH\kiosko /grant "${id}:(OI)(CI)RX" /T /Q
 foreach ($c in 'storage', 'bootstrap\cache', 'database') {
-  icacls "C:\inetpub\kioskoRH\$c" /grant "${id}:(OI)(CI)M" /T /Q
+  icacls "C:\inetpub\kioskoRH\kiosko\$c" /grant "${id}:(OI)(CI)M" /T /Q
 }
 ```
 
@@ -179,7 +205,7 @@ foreach ($c in 'storage', 'bootstrap\cache', 'database') {
 
 ## 8. Configurar el `.env`
 
-1. En `C:\inetpub\kioskoRH`, copia `.env.example` como `.env` y ábrelo con el Bloc de notas.
+1. En `C:\inetpub\kioskoRH\kiosko`, copia `.env.example` como `.env` y ábrelo con el Bloc de notas.
 2. Cambia o completa estas líneas:
    ```ini
    APP_ENV=production
@@ -208,12 +234,12 @@ foreach ($c in 'storage', 'bootstrap\cache', 'database') {
    Una unidad mapeada (`Z:`) no funciona para IIS.
 4. Crea el archivo vacío de la base:
    ```powershell
-   New-Item C:\inetpub\kioskoRH\database\database.sqlite -ItemType File
+   New-Item C:\inetpub\kioskoRH\kiosko\database\database.sqlite -ItemType File
    ```
 
 ## 9. Comandos de instalación
 
-En PowerShell, dentro de `C:\inetpub\kioskoRH`:
+En PowerShell, dentro de `C:\inetpub\kioskoRH\kiosko`:
 
 ```powershell
 php artisan key:generate          # llave de cifrado de la instalación
@@ -246,7 +272,7 @@ Para que arranque solo, pon ese acceso directo en la carpeta de inicio (`shell:s
 
 1. Guarda esto como `C:\inetpub\respaldo-kiosko.ps1`. El destino debe ser **otro disco**.
    ```powershell
-   $origen  = 'C:\inetpub\kioskoRH'
+   $origen  = 'C:\inetpub\kioskoRH\kiosko'
    $raiz    = 'D:\Respaldos\KioskoRH'
    $destino = Join-Path $raiz (Get-Date -Format 'yyyy-MM-dd')
    New-Item -ItemType Directory -Force $destino | Out-Null
@@ -265,16 +291,30 @@ Para que arranque solo, pon ese acceso directo en la carpeta de inicio (`shell:s
    schtasks /create /tn "Respaldo Kiosko RH" /sc daily /st 03:00 /ru SYSTEM /tr "powershell -NoProfile -ExecutionPolicy Bypass -File C:\inetpub\respaldo-kiosko.ps1"
    ```
 
-**Para restaurar,** detén el sitio, copia los archivos `database.sqlite*` del día que quieras a `C:\inetpub\kioskoRH\database\` y vuelve a iniciar el sitio.
+**Para restaurar,** detén el sitio, copia los archivos `database.sqlite*` del día que quieras a `C:\inetpub\kioskoRH\kiosko\database\` y vuelve a iniciar el sitio.
 
 El `.env` del respaldo tiene la llave de la instalación y los datos de la empresa: guarda los respaldos donde solo entre TI.
 
 ## 13. Publicar una versión nueva
 
-Prepara la carpeta como en el paso 1 y, en el servidor:
+**Camino A (con Git).** En PowerShell como administrador:
 
 ```powershell
-cd C:\inetpub\kioskoRH
+cd C:\inetpub\kioskoRH\kiosko
+php artisan down            # los kioscos muestran "en mantenimiento"
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+php artisan optimize
+php artisan up
+```
+
+`git pull` trae lo que esté en la rama `main` del repositorio, así que corre esto solo cuando lo que hay ahí ya esté probado. No toca el `.env`, la base, `storage` ni los archivos privados, porque Git no los conoce. No edites archivos del proyecto directo en el servidor: `git pull` se negaría a actualizar (ver el paso 14).
+
+**Camino B (con USB).** Prepara la carpeta como en el paso 1 y, en el servidor:
+
+```powershell
+cd C:\inetpub\kioskoRH\kiosko
 php artisan down            # los kioscos muestran "en mantenimiento"
 ```
 
@@ -301,3 +341,5 @@ php artisan up
 | Un cambio en el `.env` no se nota | La configuración está guardada | `php artisan optimize` |
 | La importación de un Excel grande se corta | Tiempos de espera | Pasos 4 (`max_execution_time`) y 5 (FastCGI) |
 | La prenómina dice que no hay archivo | La carpeta no existe o no tiene permiso | Paso 8 |
+| Git dice *detected dubious ownership* | La carpeta la creó otro usuario de Windows | `git config --global --add safe.directory C:/inetpub/kioskoRH` |
+| `git pull` dice *Your local changes would be overwritten* | Alguien editó un archivo del proyecto en el servidor | `git status` muestra cuál; `git checkout -- <archivo>` descarta ese cambio |
