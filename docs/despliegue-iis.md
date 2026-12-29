@@ -20,12 +20,14 @@ Es para un servidor **con internet**: baja el código directo del repositorio co
 | Qué | De dónde | Archivo |
 | --- | --- | --- |
 | URL Rewrite 2.1 (x64) | <https://www.iis.net/downloads/microsoft/url-rewrite> | `rewrite_amd64_es-ES.msi` (o `en-US`) |
-| Visual C++ Redistributable 2015–2022 (x64) | <https://aka.ms/vs/17/release/vc_redist.x64.exe> | `vc_redist.x64.exe` |
-| PHP 8.3 o más nuevo, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` que dice *VS16/VS17 x64 Non Thread Safe* |
+| Visual C++ Redistributable (x64), la versión más nueva | <https://aka.ms/vc14/vc_redist.x64.exe> | `vc_redist.x64.exe` |
+| PHP 8.6, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` con `nts` y `x64` en el nombre |
 | Git para Windows | <https://git-scm.com/download/win> | `Git-…-64-bit.exe` |
 | Composer | <https://getcomposer.org/download/> | `Composer-Setup.exe` |
 
-Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Laravel 13 necesita 8.3 o más nueva.
+En desarrollo se usa PHP 8.6, así que conviene la misma. La mínima es 8.4: la librería que lee los Excel no acepta una anterior.
+
+PHP 8.6 necesita Visual C++ **14.52 o más nuevo**. El enlace de la tabla siempre baja el más reciente; otros enlaces viejos (`vs/17`) instalan el 14.44, que no alcanza.
 
 ## 1. Preparar los archivos privados (en la PC de desarrollo)
 
@@ -67,12 +69,18 @@ Al terminar, abre `http://localhost` en esa PC: debe salir la página de bienven
 
 ## 3. Instalar URL Rewrite y Visual C++
 
-Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, siguiente. Si el Administrador de IIS estaba abierto, ciérralo y vuelve a abrirlo.
+Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, siguiente. Si ya había un Visual C++ anterior, no hay que desinstalarlo: se actualiza encima. Si pide reiniciar la PC, reiníciala. Si el Administrador de IIS estaba abierto, ciérralo y vuelve a abrirlo.
 
 ## 4. Instalar PHP
 
-1. Descomprime el `.zip` de PHP en `C:\PHP`. Debe quedar `C:\PHP\php-cgi.exe`.
-2. Copia `C:\PHP\php.ini-production` como `C:\PHP\php.ini` y ábrelo con el Bloc de notas.
+PHP no trae instalador: se descomprime y se configura.
+
+1. Crea la carpeta `C:\PHP` (no existe, hay que crearla). Clic derecho en el `.zip` de PHP > **Extraer todo…** > destino `C:\PHP`. Al abrir `C:\PHP` debes ver directo `php.exe`, `php-cgi.exe` y la carpeta `ext`. Si quedaron dentro de otra carpeta, muévelos a `C:\PHP`.
+2. Saca una copia de `php.ini-production` y ponle a la copia el nombre `php.ini`. En PowerShell:
+   ```powershell
+   Copy-Item C:\PHP\php.ini-production C:\PHP\php.ini
+   ```
+   Abre `C:\PHP\php.ini` con el Bloc de notas. Que no quede como `php.ini.txt`.
 3. Estas líneas ya vienen en el archivo con un `;` al inicio: quítale el `;`. Las que no estén, agrégalas al final.
    ```ini
    extension_dir = "ext"
@@ -82,7 +90,6 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    extension=pdo_sqlite
    extension=sqlite3
    extension=zip
-   zend_extension=opcache
    opcache.enable=1
    date.timezone = America/Mexico_City
    memory_limit = 512M
@@ -94,6 +101,8 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    fastcgi.impersonate = 1
    expose_php = Off
    ```
+   No actives `zend_extension=opcache`: desde PHP 8.5 opcache ya viene integrado y esa línea da error. Solo hace falta con PHP 8.4.
+
    Los 20M son porque "Importar datos" acepta Excel de hasta 20 MB.
 4. Agrega PHP al PATH, en PowerShell como administrador:
    ```powershell
@@ -105,8 +114,29 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    php -v
    php -m
    ```
-   En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`.
-6. Instala Git (`Git-…-64-bit.exe`, siguiente, siguiente con las opciones de fábrica) y Composer (`Composer-Setup.exe`; cuando pregunte por PHP, elige `C:\PHP\php.exe`). Abre otra ventana de PowerShell y revisa:
+   En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`. No debe salir ningún `Warning`; si sale, búscalo en el paso 14.
+6. Instala Git (`Git-…-64-bit.exe`, siguiente, siguiente con las opciones de fábrica).
+7. Prueba que PHP pueda conectarse a internet de forma segura, antes de instalar Composer:
+   ```powershell
+   php -r "echo strlen(file_get_contents('https://getcomposer.org/versions'));"
+   ```
+   - **Si sale un número,** sigue con el punto 8.
+   - **Si sale `certificate verify failed`,** PHP no reconoce el certificado (pasa en redes de empresa que revisan el tráfico). Dale los certificados en los que Windows ya confía. En PowerShell como administrador:
+     ```powershell
+     $pem = Get-ChildItem Cert:\LocalMachine\Root, Cert:\LocalMachine\CA | ForEach-Object {
+       "-----BEGIN CERTIFICATE-----"
+       [Convert]::ToBase64String($_.RawData, 'InsertLineBreaks')
+       "-----END CERTIFICATE-----"
+     }
+     $pem | Set-Content C:\PHP\cacert.pem -Encoding Ascii
+     ```
+     Agrega al final de `C:\PHP\php.ini`, guarda y repite la prueba en otra ventana:
+     ```ini
+     openssl.cafile = "C:\PHP\cacert.pem"
+     curl.cainfo = "C:\PHP\cacert.pem"
+     ```
+   - **Si sigue fallando,** no desactives la verificación de certificados. Sáltate el punto 8 y usa el plan sin Composer del paso 6, o pide a TI el certificado raíz de la red.
+8. Instala Composer con `Composer-Setup.exe`, no con los comandos `php -r` de su página. Cuando pregunte por PHP, elige `C:\PHP\php.exe`. Abre otra ventana de PowerShell y revisa:
    ```powershell
    git --version
    composer -V
@@ -138,6 +168,8 @@ En el **Administrador de IIS** (`inetmgr`):
    cd C:\inetpub\kioskoRH\kiosko
    composer install --no-dev --optimize-autoloader
    ```
+   **Si Composer no se pudo instalar,** no corras la última línea: copia en la USB la carpeta `kiosko/vendor` de la PC de desarrollo y ponla en `C:\inetpub\kioskoRH\kiosko\vendor`. Funciona igual.
+
    Luego copia los archivos privados de la USB (paso 1) a las mismas rutas dentro de `C:\inetpub\kioskoRH\kiosko`.
 
    Debe quedar `C:\inetpub\kioskoRH\kiosko\artisan`, `C:\inetpub\kioskoRH\kiosko\public\index.php`, etc. Lo demás del repositorio (`maquetas`, `docs`) no se publica: el sitio solo ve `kiosko\public`.
@@ -288,12 +320,19 @@ php artisan optimize
 php artisan up
 ```
 
+Si el servidor no tiene Composer, sáltate esa línea; solo cuando cambie `composer.lock` hay que volver a copiar la carpeta `vendor` por USB.
+
 `git pull` trae lo que esté en la rama `main` del repositorio, así que corre esto solo cuando lo que hay ahí ya esté probado. No toca el `.env`, la base, `storage` ni los archivos privados, porque Git no los conoce. No edites archivos del proyecto directo en el servidor: `git pull` se negaría a actualizar (ver el paso 14).
 
 ## 14. Si algo falla
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |
+| `Failed loading Zend extension 'opcache'` | PHP 8.5 y 8.6 ya lo traen integrado | En `php.ini` ponle `;` al inicio a `zend_extension=opcache` |
+| `php` no se reconoce como comando | Falta en el PATH o la ventana es de antes | Paso 4, punto 4, y abre otra ventana de PowerShell |
+| `certificate verify failed` | PHP no reconoce el certificado de la red | Paso 4, punto 7 |
+| `Installer corrupt` al instalar Composer | El instalador no se descargó, casi siempre por el certificado | Paso 4, puntos 7 y 8 |
 | Error **500.19** al abrir cualquier página | Falta URL Rewrite | Instálalo (paso 3) y reinicia IIS con `iisreset` |
 | Se descarga `index.php` o se ve código | PHP no está registrado | Paso 5 |
 | `/` abre pero `/admin` da **404** | El sitio no apunta a `public` o falta URL Rewrite | Pasos 3 y 6 |

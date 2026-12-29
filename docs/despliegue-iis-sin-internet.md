@@ -19,10 +19,12 @@ Es para un servidor **sin internet**: lo que haya que descargar se baja en otra 
 | Qué | De dónde | Archivo |
 | --- | --- | --- |
 | URL Rewrite 2.1 (x64) | <https://www.iis.net/downloads/microsoft/url-rewrite> | `rewrite_amd64_es-ES.msi` (o `en-US`) |
-| Visual C++ Redistributable 2015–2022 (x64) | <https://aka.ms/vs/17/release/vc_redist.x64.exe> | `vc_redist.x64.exe` |
-| PHP 8.3 o más nuevo, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` que dice *VS16/VS17 x64 Non Thread Safe* |
+| Visual C++ Redistributable (x64), la versión más nueva | <https://aka.ms/vc14/vc_redist.x64.exe> | `vc_redist.x64.exe` |
+| PHP 8.6, **x64 Non Thread Safe** | <https://windows.php.net/download/> | el `.zip` con `nts` y `x64` en el nombre |
 
-Lo ideal es la misma versión de PHP que se usa en desarrollo (`php -v`). Laravel 13 necesita 8.3 o más nueva.
+En desarrollo se usa PHP 8.6, así que conviene la misma. La mínima es 8.4: la librería que lee los Excel no acepta una anterior.
+
+PHP 8.6 necesita Visual C++ **14.52 o más nuevo**. El enlace de la tabla siempre baja el más reciente; otros enlaces viejos (`vs/17`) instalan el 14.44, que no alcanza.
 
 ## 1. Preparar la carpeta del proyecto (en la PC de desarrollo)
 
@@ -74,12 +76,18 @@ Al terminar, abre `http://localhost` en esa PC: debe salir la página de bienven
 
 ## 3. Instalar URL Rewrite y Visual C++
 
-Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, siguiente. Si el Administrador de IIS estaba abierto, ciérralo y vuelve a abrirlo.
+Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, siguiente. Si ya había un Visual C++ anterior, no hay que desinstalarlo: se actualiza encima. Si pide reiniciar la PC, reiníciala. Si el Administrador de IIS estaba abierto, ciérralo y vuelve a abrirlo.
 
 ## 4. Instalar PHP
 
-1. Descomprime el `.zip` de PHP en `C:\PHP`. Debe quedar `C:\PHP\php-cgi.exe`.
-2. Copia `C:\PHP\php.ini-production` como `C:\PHP\php.ini` y ábrelo con el Bloc de notas.
+PHP no trae instalador: se descomprime y se configura.
+
+1. Crea la carpeta `C:\PHP` (no existe, hay que crearla). Clic derecho en el `.zip` de PHP > **Extraer todo…** > destino `C:\PHP`. Al abrir `C:\PHP` debes ver directo `php.exe`, `php-cgi.exe` y la carpeta `ext`. Si quedaron dentro de otra carpeta, muévelos a `C:\PHP`.
+2. Saca una copia de `php.ini-production` y ponle a la copia el nombre `php.ini`. En PowerShell:
+   ```powershell
+   Copy-Item C:\PHP\php.ini-production C:\PHP\php.ini
+   ```
+   Abre `C:\PHP\php.ini` con el Bloc de notas. Que no quede como `php.ini.txt`.
 3. Estas líneas ya vienen en el archivo con un `;` al inicio: quítale el `;`. Las que no estén, agrégalas al final.
    ```ini
    extension_dir = "ext"
@@ -89,7 +97,6 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    extension=pdo_sqlite
    extension=sqlite3
    extension=zip
-   zend_extension=opcache
    opcache.enable=1
    date.timezone = America/Mexico_City
    memory_limit = 512M
@@ -101,6 +108,8 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    fastcgi.impersonate = 1
    expose_php = Off
    ```
+   No actives `zend_extension=opcache`: desde PHP 8.5 opcache ya viene integrado y esa línea da error. Solo hace falta con PHP 8.4.
+
    Los 20M son porque "Importar datos" acepta Excel de hasta 20 MB.
 4. Agrega PHP al PATH, en PowerShell como administrador:
    ```powershell
@@ -112,7 +121,7 @@ Doble clic en `rewrite_amd64_*.msi` y en `vc_redist.x64.exe`, y siguiente, sigui
    php -v
    php -m
    ```
-   En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`.
+   En la lista de `php -m` deben aparecer: `fileinfo`, `mbstring`, `openssl`, `pdo_sqlite`, `sqlite3`, `zip` y `Zend OPcache`. No debe salir ningún `Warning`; si sale, búscalo en el paso 14.
 
 ## 5. Registrar PHP en IIS
 
@@ -289,6 +298,9 @@ php artisan up
 
 | Lo que se ve | Por qué pasa | Qué hacer |
 | --- | --- | --- |
+| `VCRUNTIME140.dll 14.44 is not compatible with this PHP build linked with 14.52` | Visual C++ es viejo para ese PHP | Instala <https://aka.ms/vc14/vc_redist.x64.exe>, reinicia y abre otra ventana de PowerShell |
+| `Failed loading Zend extension 'opcache'` | PHP 8.5 y 8.6 ya lo traen integrado | En `php.ini` ponle `;` al inicio a `zend_extension=opcache` |
+| `php` no se reconoce como comando | Falta en el PATH o la ventana es de antes | Paso 4, punto 4, y abre otra ventana de PowerShell |
 | Error **500.19** al abrir cualquier página | Falta URL Rewrite | Instálalo (paso 3) y reinicia IIS con `iisreset` |
 | Se descarga `index.php` o se ve código | PHP no está registrado | Paso 5 |
 | `/` abre pero `/admin` da **404** | El sitio no apunta a `public` o falta URL Rewrite | Pasos 3 y 6 |
