@@ -55,7 +55,7 @@ class CartasTest extends TestCase
         config(['kiosko.cartas.empresa' => 'Empresa de Prueba, S.A. de C.V.', 'kiosko.cartas.domicilio' => 'Calle de Prueba 123', 'kiosko.cartas.registro_imss' => 'X000', 'kiosko.cartas.infonavit' => null, 'kiosko.cartas.rfc' => 'XAXX010101000']);
         $this->travelTo('2026-12-14 10:00');
         $hoja = $this->get('/admin/cartas/imprimir?ids='.implode(',', $ids))->assertOk()
-            ->assertSee('Chihuahua, Chih., 14 de Diciembre del 2026')->assertSee('A QUIEN CORRESPONDA:')
+            ->assertSee('Chihuahua, Chih., 14 de Diciembre del 2026')->assertSee('CONSULADO GENERAL DE LOS ESTADOS UNIDOS DE AMÉRICA EN CIUDAD JUÁREZ:')
             ->assertSee('la siguiente persona es empleada de Empresa de Prueba, S.A. de C.V.,')
             ->assertSeeInOrder(['NOMBRE:', 'EMPLEADO PRUEBA', 'POSICIÓN:', 'FECHA DE ANTIGÜEDAD:', '01-ENE-2020', 'NO. IMSS:', '11111111111', 'RFC:', 'HORARIO DE TRABAJO:', 'PRIMER TURNO', 'DESCANSO:', 'SÁBADO Y DOMINGO'])
             ->assertSee('Las cartas con salario salen con el espacio en blanco')
@@ -110,5 +110,24 @@ class CartasTest extends TestCase
     {
         $this->postJson('/kiosko/api/cartas', ['tramite' => 'imss'])->assertUnauthorized();
         $this->assertSame(0, SolicitudCarta::count());
+    }
+
+    public function test_cada_carta_va_dirigida(): void
+    {
+        $this->postJson('/kiosko/api/salir');
+        $this->postJson('/kiosko/api/entrar', ['numero' => '111111', 'nss' => '11111111111'])->assertOk();
+        $pedir = fn (string $t, ?string $d = null) => $this->postJson('/kiosko/api/cartas', ['tramite' => $t, 'dirigida' => $d]);
+        $pedir('infonavit', 'Otra cosa')->assertCreated()->assertJsonPath('dirigida', 'Infonavit');   // la institución no se cambia desde el kiosco
+        $pedir('viaje')->assertCreated()->assertJsonPath('dirigida', 'A quien corresponda');
+        $pedir('escuela', '  Primaria   Niños Héroes ')->assertCreated()->assertJsonPath('dirigida', 'Primaria Niños Héroes');
+        $pedir('guarderia', '   ')->assertCreated()->assertJsonPath('dirigida', 'A quien corresponda');
+
+        $rh = User::where('usuario', 'rh.prueba')->first();
+        $ids = SolicitudCarta::whereHas('empleado', fn ($q) => $q->where('numero_nomina', '111111'))->pluck('id', 'tramite');
+        $this->actingAs($rh)->postJson("/admin/api/cartas/{$ids['guarderia']}/dirigida", ['dirigida' => 'Guardería Mi Mundo'])->assertOk();
+        $this->actingAs($rh)->get('/admin/cartas/imprimir?ids='.$ids->implode(','))->assertOk()
+            ->assertSee('INFONAVIT:')->assertSee('A QUIEN CORRESPONDA:')->assertSee('PRIMARIA NIÑOS HÉROES:')->assertSee('GUARDERÍA MI MUNDO:');
+        $this->actingAs($rh)->postJson('/admin/api/cartas/impresas', ['ids' => [$ids['guarderia']]])->assertOk();
+        $this->actingAs($rh)->postJson("/admin/api/cartas/{$ids['guarderia']}/dirigida", ['dirigida' => 'x'])->assertStatus(409);
     }
 }

@@ -30,8 +30,11 @@ class CartasController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $datos = $request->validate(['tramite' => ['required', 'string', Rule::in(array_keys(Cartas::TRAMITES))]],
-            ['tramite.*' => 'Selecciona el trámite de tu carta.']);
+        $datos = $request->validate(
+            ['tramite' => ['required', 'string', Rule::in(array_keys(Cartas::TRAMITES))], 'dirigida' => ['nullable', 'string', 'max:120']],
+            ['tramite.*' => 'Selecciona el trámite de tu carta.', 'dirigida.*' => 'El nombre es demasiado largo.'],
+        );
+        $dirigida = in_array($datos['tramite'], Cartas::ESCRIBE_DESTINO, true) ? trim(preg_replace('/\s+/u', ' ', (string) ($datos['dirigida'] ?? ''))) : '';
         $e = $request->user('kiosko');
 
         // la misma carta que sigue en la lista de RH no se vuelve a pedir
@@ -41,12 +44,13 @@ class CartasController extends Controller
             return response()->json(['message' => 'Ya pediste esta carta y RH aún no la imprime (folio '.$pendiente->folio.'). Recógela en la oficina de RH.'], 422);
         }
 
-        $c = DB::transaction(function () use ($e, $datos) {
+        $c = DB::transaction(function () use ($e, $datos, $dirigida) {
             $c = SolicitudCarta::create([
                 'empleado_id' => $e->id,
                 'tramite' => $datos['tramite'],
                 'constancia' => Cartas::constancia($datos['tramite']),
                 'estado' => SolicitudCarta::POR_IMPRIMIR,
+                'dirigida' => $dirigida ?: null,
             ]);
             $c->forceFill(['folio' => 'CAR-'.str_pad((string) $c->id, 5, '0', STR_PAD_LEFT)])->save();
 

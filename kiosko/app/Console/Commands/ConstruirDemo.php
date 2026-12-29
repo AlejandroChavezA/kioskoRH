@@ -141,7 +141,7 @@ class ConstruirDemo extends Command
             'gafetes' => ['que' => ReporteGafete::QUE, 'para_empleado' => ReporteGafete::PARA_EMPLEADO],
             // números de quien tiene el perfil caseta (555555)
             'caseta' => array_map(fn ($d) => str_repeat($d, 6), UsuarioPruebaSeeder::CASETA),
-            'cartas' => ['tramites' => Cartas::TRAMITES, 'constancias' => Cartas::CONSTANCIAS, 'para_empleado' => SolicitudCarta::PARA_EMPLEADO, 'turno_en_carta' => Cartas::TURNO_EN_CARTA],
+            'cartas' => ['tramites' => Cartas::TRAMITES, 'constancias' => Cartas::CONSTANCIAS, 'para_empleado' => SolicitudCarta::PARA_EMPLEADO, 'turno_en_carta' => Cartas::TURNO_EN_CARTA, 'destinos' => Cartas::DESTINOS, 'escribe' => Cartas::ESCRIBE_DESTINO, 'sin_destino' => Cartas::SIN_DESTINO],
             'evaluacion' => ['formato' => Evaluacion::formato(), 'escala' => Evaluacion::ESCALA_METAS, 'conductas' => Evaluacion::CONDUCTAS],
             'vacaciones' => ['para_empleado' => SolicitudVacaciones::PARA_EMPLEADO, 'para_rh' => VacacionController::PARA_RH, 'tipos' => SolicitudVacaciones::TIPOS],
             'votos' => ['categorias' => Voto::CATEGORIAS],

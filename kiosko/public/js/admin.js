@@ -472,6 +472,9 @@
         ${pendiente ? `<td><input type="checkbox" class="sel-carta" data-id="${c.id}" ${marcada(c) ? "checked" : ""} aria-label="Imprimir ${esc(c.folio)}"></td>` : ""}
         <td class="num">${esc(c.folio)}</td><td><b>${esc(c.empleado.nombre)}</b><span class="sub">No. ${esc(c.empleado.numero)}. ${txt(c.empleado.puesto)}</span></td>
         <td>${esc(c.carta)}<span class="sub">${esc(c.constancia)}</span></td>
+        <td>${pendiente && st.cartaDirigir === c.id
+          ? `<div class="rechazo-dato"><input id="carta-dirigida" maxlength="120" value="${esc(c.dirigida)}" aria-label="Dirigida a"><button class="boton mini" data-dirigir-ok="${c.id}">Guardar</button><button class="boton claro mini" data-dirigir-no>Cancelar</button></div>`
+          : `${esc(c.dirigida)}${pendiente ? `<br><button class="enlace-mini" data-dirigir="${c.id}">Cambiar</button>` : ""}`}</td>
         <td>${pendiente ? horaCarta(c.pedida) : `${horaCarta(c.impresa)}<span class="sub">${txt(c.impresa_por)}</span>`}</td>
         <td class="der"><button class="boton claro mini" data-una="${c.id}">${ico("i-impresora")}${pendiente ? "Imprimir" : "Volver a imprimir"}</button></td></tr>`;
     $("#main").innerHTML = `
@@ -481,17 +484,26 @@
           ${pend.length ? `<button class="boton" id="imprimir-sel">${ico("i-impresora")}Imprimir ${sel.length === pend.length ? "todas" : "seleccionadas"} (${sel.length})</button>` : ""}</div>
         ${avisoImpresion()}
         ${pend.length ? `<div class="tabla-caja"><table>
-          <thead><tr><th><input type="checkbox" id="sel-todas" ${sel.length === pend.length ? "checked" : ""} aria-label="Seleccionar todas"></th><th>Folio</th><th>Empleado</th><th>Carta</th><th>Pedida</th><th class="der">Acción</th></tr></thead>
+          <thead><tr><th><input type="checkbox" id="sel-todas" ${sel.length === pend.length ? "checked" : ""} aria-label="Seleccionar todas"></th><th>Folio</th><th>Empleado</th><th>Carta</th><th>Dirigida a</th><th>Pedida</th><th class="der">Acción</th></tr></thead>
           <tbody>${pend.map(c => fila(c, true)).join("")}</tbody></table></div>`
           : `<div class="vacio"><b>Todo impreso</b><span>Las cartas aparecen aquí en cuanto alguien las pide en el kiosco.</span></div>`}
       </section>
       ${impresas.length ? `<section class="tarjeta">
         <div class="cab"><div><h2>Impresas en los últimos 7 días</h2><p>El empleado las ve en el kiosco como listas para recoger.</p></div></div>
         <div class="tabla-caja"><table>
-          <thead><tr><th>Folio</th><th>Empleado</th><th>Carta</th><th>Impresa</th><th class="der">Acción</th></tr></thead>
+          <thead><tr><th>Folio</th><th>Empleado</th><th>Carta</th><th>Dirigida a</th><th>Impresa</th><th class="der">Acción</th></tr></thead>
           <tbody>${impresas.map(c => fila(c, false)).join("")}</tbody></table></div>
       </section>` : ""}`;
-    $("#main").onclick = ev => {
+    $("#main").onclick = async ev => {
+      const d = ev.target.closest("[data-dirigir]"), ok = ev.target.closest("[data-dirigir-ok]");
+      if (d) { st.cartaDirigir = +d.dataset.dirigir; pintar(); $("#carta-dirigida")?.select(); return; }
+      if (ev.target.closest("[data-dirigir-no]")) { st.cartaDirigir = null; return pintar(); }
+      if (ok) {
+        ok.disabled = true;
+        try { await api(`cartas/${ok.dataset.dirigirOk}/dirigida`, { metodo: "POST", datos: { dirigida: $("#carta-dirigida").value } }); st.cartaDirigir = null; await cargarCartas(); toast("Listo. La carta ya va dirigida a ese nombre."); }
+        catch (e) { ok.disabled = false; return toast(e.message); }
+        return pintar();
+      }
       const una = ev.target.closest("[data-una]");
       if (una) { const c = st.cartas.find(x => x.id === +una.dataset.una); return imprimirCartas([c.id], c.estado === "impresa"); }
       if (ev.target.closest("#imprimir-sel")) return imprimirCartas(sel.map(c => c.id));

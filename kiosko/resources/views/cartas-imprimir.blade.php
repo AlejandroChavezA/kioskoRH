@@ -73,7 +73,7 @@
     <span class="folio">{{ $c['folio'] }}</span>
 
     <p class="fecha">{{ $hoy }}</p>
-    <p class="saludo">A QUIEN CORRESPONDA:</p>
+    <p class="saludo">{{ mb_strtoupper($c['dirigida']) }}:</p>
     <p>Por medio de la presente hacemos constar que la siguiente persona es empleada de {{ $empresa }},</p>
 
     <dl class="datos">

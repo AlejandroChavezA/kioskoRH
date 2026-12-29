@@ -220,7 +220,7 @@
     if (st.logged) api("salir", { metodo: "POST", datos: { inactividad } }).catch(() => {});
     st.logged = false; st.yo = null; st.paso = "numero"; st.emp = st.nss = st.quien = "";
     st.cancelarSol = null; st.dias = []; st.ini = st.fin = null; st.vStep = "elegir"; st.vTipo = "vacaciones"; st.vModo = "vacaciones"; st.firma = ""; st.vac = null; st.eq = null; st.eqAccion = null; st.enviada = null;
-    st.misCartas = null; st.cartaSel = null; st.cartaEnviada = null; st.pre = null; st.datosP = null; st.gafetes = null; st.caseta = null; // lo de quien sigue no debe ver nada del anterior
+    st.misCartas = null; st.cartaSel = null; st.cartaDir = ""; st.cartaEnviada = null; st.pre = null; st.datosP = null; st.gafetes = null; st.caseta = null; // lo de quien sigue no debe ver nada del anterior
     st.privadoOk = false; st.evEq = null; st.ev = null; st.evListo = null; st.evMia = null; clearTimeout(evGuardaT);
     $("#aviso-docs").hidden = true; $("#aviso-gafete").hidden = true; listoPendiente = null; st.casetaAccion = null; st.tickets = []; st.ticketAbierto = null; st.permiso = null; st.ph = null; st.phDatos = null; st.peDatos = null; st.maDatos = null;
     armarPaginas();
@@ -890,15 +890,16 @@
   // en su oficina: aquí solo se pide y se recibe un folio.
   // logo: el de la institución, en public/assets/logos/<logo>.png (usuario, dic. 2026). Si el archivo no está, se ve el ícono.
   // La carta para alta se quitó (cliente, dic. 2026).
+  // dir: a quién va dirigida; escribe: el empleado pone el nombre (usuario, dic. 2026). Sin ninguno: "A quien corresponda".
   const CARTAS = [
-    { id: "fonacot", pre: "Carta para", n: "Fonacot", ic: "i-moneda", logo: "fonacot" },
-    { id: "infonavit", pre: "Carta para", n: "Infonavit", ic: "i-casa", logo: "infonavit" },
-    { id: "guarderia", pre: "Carta para", n: "Guardería", ic: "i-libro" },
-    { id: "imss", pre: "Carta para", n: "IMSS", ic: "i-salud", logo: "imss" },
-    { id: "escuela", pre: "Carta para", n: "Escuela", ic: "i-birrete" },
+    { id: "fonacot", pre: "Carta para", n: "Fonacot", ic: "i-moneda", logo: "fonacot", dir: "Instituto Fonacot" },
+    { id: "infonavit", pre: "Carta para", n: "Infonavit", ic: "i-casa", logo: "infonavit", dir: "Infonavit" },
+    { id: "guarderia", pre: "Carta para", n: "Guardería", ic: "i-libro", escribe: "la guardería" },
+    { id: "imss", pre: "Carta para", n: "IMSS", ic: "i-salud", logo: "imss", dir: "Instituto Mexicano del Seguro Social" },
+    { id: "escuela", pre: "Carta para", n: "Escuela", ic: "i-birrete", escribe: "la escuela" },
     { id: "viaje", pre: "Carta para", n: "Permiso de viaje", ic: "i-maleta" },
-    { id: "vac-guarderia", pre: "Carta para", n: "Vacaciones de guardería", ic: "i-sol" },
-    { id: "visa", pre: "Carta para", n: "VISA", ic: "i-gafete" },
+    { id: "vac-guarderia", pre: "Carta para", n: "Vacaciones de guardería", ic: "i-sol", escribe: "la guardería" },
+    { id: "visa", pre: "Carta para", n: "VISA", ic: "i-gafete", dir: "Consulado General de los Estados Unidos de América en Ciudad Juárez" },
     { id: "salario", pre: "Carta", n: "Con salario", ic: "i-dinero" },
   ];
   const nombreCarta = c => `${c.pre} ${c.pre === "Carta" ? c.n.toLowerCase() : c.n}`;
@@ -912,14 +913,18 @@
     const sel = st.cartaSel ? CARTAS.find(x => x.id === st.cartaSel) : null;
     const env = st.cartaEnviada;
     const pendiente = id => st.misCartas.find(x => x.tramite === id && x.estado === "por_imprimir");
-    if (env) v.innerHTML = `<section class="panel listo anim">${palomita}
+    if (env) v.innerHTML = `<section class="panel listo carta-conf anim">${palomita}
         <h2>Solicitud enviada</h2>
         <div class="folio">Folio<b class="num">${t(env.folio)}</b></div>
-        <p>${t(env.carta)}. RH la imprime y la recoges en su oficina.</p>
+        <p>${t(env.carta)}${/^a quien/i.test(env.dirigida) ? "" : `, dirigida a <b>${t(env.dirigida)}</b>`}. RH la imprime y la recoges en su oficina.</p>
         <div class="acciones"><button class="boton claro" id="otro-doc">${ico("i-izq")}Otra carta</button><button class="boton" id="doc-inicio">${ico("i-casa")}Ir al inicio</button></div></section>`;
-    else if (sel) v.innerHTML = `<section class="panel listo">
+    else if (sel) v.innerHTML = `<section class="panel listo carta-conf">
         <span class="ic grande-ic">${ico(sel.ic)}</span>
         <h2>¿Solicitar tu ${nombreCarta(sel).replace(/^Carta/, "carta")}?</h2>
+        ${sel.escribe ? `<div class="carta-dirigida"><label for="carta-dir">¿Cómo se llama ${sel.escribe}?</label>
+          <input class="ev-nombre" id="carta-dir" data-teclado maxlength="120" autocomplete="off" placeholder="Escribe el nombre completo" value="${st.cartaDir ? t(st.cartaDir) : ""}">
+          <small>La carta irá dirigida a ese nombre. Si lo dejas vacío, dirá "A quien corresponda".</small></div>`
+          : `<p>${sel.dir ? `Dirigida a: <b>${t(sel.dir)}</b>` : `Dirá "A quien corresponda"`}</p>`}
         <p>RH la imprime y la recoges en su oficina.</p>
         <div class="acciones"><button class="boton claro" id="otro-doc">Cancelar</button><button class="boton" id="pedir-carta">${ico("i-doc")}Solicitar</button></div></section>`;
     else {
@@ -937,18 +942,19 @@
         </div>
       </section>`;
     }
+    v.oninput = e => { if (e.target.id === "carta-dir") st.cartaDir = e.target.value; };
     v.onclick = async e => {
       const b = cerca(e, "[data-carta]");
       if (b) {
         const p = pendiente(b.dataset.carta);
         if (p) return aviso(`Ya pediste esta carta (folio ${p.folio}). RH la imprime y la recoges en su oficina.`);
-        st.cartaSel = b.dataset.carta; return pCartas(v);
+        st.cartaSel = b.dataset.carta; st.cartaDir = ""; return pCartas(v);
       }
       const pedir = cerca(e, "#pedir-carta");
       if (pedir) {
         pedir.disabled = true;
         try {
-          const r = await api("cartas", { metodo: "POST", datos: { tramite: st.cartaSel } });
+          const r = await api("cartas", { metodo: "POST", datos: { tramite: st.cartaSel, dirigida: st.cartaDir?.trim() || null } });
           st.misCartas.unshift(r); st.cartaSel = null; st.cartaEnviada = r;
         } catch (err) { if (err.status !== 401) aviso(err.message); pedir.disabled = false; return; }
         return pCartas(v);

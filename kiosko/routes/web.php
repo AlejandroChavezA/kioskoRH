@@ -137,6 +137,7 @@ Route::middleware(['auth', 'activo'])->group(function () {
         Route::middleware('permiso:cartas')->group(function () {
             Route::get('cartas', [CartaController::class, 'index'])->name('cartas');
             Route::post('cartas/impresas', [CartaController::class, 'impresas'])->name('cartas.impresas');
+            Route::post('cartas/{carta}/dirigida', [CartaController::class, 'dirigir'])->name('cartas.dirigida');
         });
 
         Route::middleware('permiso:datos')->group(function () {

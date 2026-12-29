@@ -1038,6 +1038,27 @@ button.aviso-txt:hover, button.aviso-txt:focus-visible { background: var(--agua-
 .tramite .canal-ic.con-logo:has(img) { width: 70%; height: calc(var(--ic) * .86); aspect-ratio: auto; display: flex; align-items: flex-end; justify-content: center; background: none; border-radius: 0; }
 .tramite .canal-ic.con-logo:has(img) svg { display: none; }
 .tramite .canal-ic.con-logo img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+/* confirmar y carta enviada: caben sin desplazarse aunque el destinatario sea largo */
+.listo.carta-conf { padding: 24px; gap: 14px; }
+.listo.carta-conf p { max-width: 70ch; }
+@media (max-height: 900px) and (min-width: 821px) {
+  .listo.carta-conf { gap: 10px; padding: 16px 24px; }
+  .listo.carta-conf h2 { font-size: 38px; }
+  .listo.carta-conf .palomita { width: 100px; height: 100px; }
+  .listo.carta-conf .folio b { font-size: 44px; }
+}
+@media (max-height: 760px) and (min-width: 821px) {
+  .listo.carta-conf { gap: 6px; padding: 10px 24px; }
+  .listo.carta-conf h2 { font-size: 32px; }
+  .listo.carta-conf .palomita { width: 72px; height: 72px; }
+  .listo.carta-conf .grande-ic { width: 72px; height: 72px; }
+  .listo.carta-conf .grande-ic svg { width: 40px; height: 40px; }
+}
+/* a quién va dirigida la carta: nombre de la guardería o de la escuela */
+.carta-dirigida { display: grid; gap: 8px; width: min(680px, 100%); text-align: left; }
+.carta-dirigida label { font-size: 20px; font-weight: 700; }
+.carta-dirigida input { width: 100%; }
+.carta-dirigida small { font-size: 18px; color: var(--tinta-suave); }
 .tramite-txt { align-self: start; display: grid; gap: 2px; }
 .tramite-txt small { font-size: clamp(13px, calc(var(--t) * .085), 18px); color: var(--tinta-suave); line-height: 1.2; }
 .tramite-txt b { font-size: clamp(15px, calc(var(--t) * .11), 26px); line-height: 1.15; }

@@ -30,6 +30,19 @@ class Cartas
         'salario' => ['Carta con salario', 'para los fines que le convengan', 'salario'],
     ];
 
+    /** A quién va dirigida cada carta (usuario, dic. 2026). Mismos nombres en CARTAS de kiosko.js. Las que no están: "A quien corresponda" */
+    public const DESTINOS = [
+        'fonacot' => 'Instituto Fonacot',
+        'infonavit' => 'Infonavit',
+        'imss' => 'Instituto Mexicano del Seguro Social',
+        'visa' => 'Consulado General de los Estados Unidos de América en Ciudad Juárez',
+    ];
+
+    /** El empleado escribe en el kiosco el nombre de la guardería o de la escuela (si lo deja vacío: "A quien corresponda") */
+    public const ESCRIBE_DESTINO = ['guarderia', 'vac-guarderia', 'escuela'];
+
+    public const SIN_DESTINO = 'A quien corresponda';
+
     /** Trámites que ya no se ofrecen en el kiosco (la carta para alta, quitada en dic. 2026). Las solicitudes viejas se siguen viendo e imprimiendo con su nombre. */
     private const RETIRADOS = [
         'alta' => ['Carta para alta', 'para su trámite de alta', 'laboral'],
@@ -116,6 +129,12 @@ class Cartas
     public static function para(string $tramite): string
     {
         return (self::TRAMITES[$tramite] ?? self::RETIRADOS[$tramite] ?? null)[1] ?? $tramite;
+    }
+
+    /** Lo que escribió el empleado o corrigió RH; si no hay, la institución del trámite */
+    public static function destino(string $tramite, ?string $dirigida): string
+    {
+        return filled($dirigida) ? $dirigida : (self::DESTINOS[$tramite] ?? self::SIN_DESTINO);
     }
 
     public static function constancia(string $tramite): string

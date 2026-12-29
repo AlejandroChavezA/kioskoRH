@@ -192,6 +192,7 @@
     comentario: r.comentario ?? null, estado: r.estado, estado_nombre: D.reportes.para_empleado[r.estado], sin_leer: !!r.sin_leer, creado: r.creada,
     respuestas: r.respuestas.map(x => ({ de: usuario(db, x.user_id)?.nombre ?? "RH", texto: x.texto, cuando: x.creada })) });
   const repVigentes = (db, dias) => (db.reportes || []).filter(r => r.estado !== "cerrado" || r.sin_leer || r.cerrado >= haceDias(dias)).sort((a, b) => b.id - a.id);
+  const destino = c => c.dirigida || D.cartas.destinos[c.tramite] || D.cartas.sin_destino;
   const diasDocs = () => +(K.datos?.dias_para_documentos ?? 3);
   const datoVencida = s => s.estado === "pendiente" && !!s.documento && !!s.limite && s.limite < ymd(new Date());
   const domicilioDe = e => { const p = [[e.calle, e.numero_exterior].filter(Boolean).join(" "), e.colonia, e.codigo_postal ? `C.P. ${e.codigo_postal}` : null].filter(Boolean); return p.length ? p.join(", ") : null; };
@@ -644,7 +645,7 @@
 
     // ---- Cartas
     const CARTAS = D.cartas;
-    const cartaEmpleado = c => ({ id: c.id, folio: c.folio, tramite: c.tramite, carta: CARTAS.tramites[c.tramite][0], estado: c.estado, estado_nombre: CARTAS.para_empleado[c.estado], pedida: c.creada.slice(0, 10) });
+    const cartaEmpleado = c => ({ id: c.id, folio: c.folio, tramite: c.tramite, carta: CARTAS.tramites[c.tramite][0], dirigida: destino(c), estado: c.estado, estado_nombre: CARTAS.para_empleado[c.estado], pedida: c.creada.slice(0, 10) });
     if (R === "GET cartas") {
       const desde = haceDias(15, 0);
       return { cartas: db.cartas.filter(c => c.empleado_id === yo.id && (c.estado === "por_imprimir" || c.creada >= desde)).sort((a, b) => b.id - a.id).slice(0, 10).map(cartaEmpleado) };
@@ -654,7 +655,7 @@
       const p = db.cartas.find(c => c.empleado_id === yo.id && c.tramite === datos.tramite && c.estado === "por_imprimir");
       if (p) invalido(`Ya pediste esta carta y RH aún no la imprime (folio ${p.folio}). Recógela en la oficina de RH.`);
       const id = sigue(db, "car");
-      const c = { id, folio: folio("CAR", id), empleado_id: yo.id, tramite: datos.tramite, constancia: CARTAS.tramites[datos.tramite][2], estado: "por_imprimir", creada: ahora() };
+      const c = { id, folio: folio("CAR", id), empleado_id: yo.id, tramite: datos.tramite, constancia: CARTAS.tramites[datos.tramite][2], dirigida: CARTAS.escribe.includes(datos.tramite) ? String(datos.dirigida || "").replace(/\s+/g, " ").trim().slice(0, 120) || null : null, estado: "por_imprimir", creada: ahora() };
       db.cartas.push(c);
       return new Respuesta(201, cartaEmpleado(c));
     }
@@ -833,7 +834,7 @@
     secciones: u.rol === "super_admin" ? Object.keys(PANEL.secciones) : Object.keys(PANEL.secciones).filter(s => (u.secciones || []).includes(s)),
   });
   const puede = (u, s) => u.rol === "super_admin" || (!PANEL.solo_super.includes(s) && (u.secciones || []).includes(s));
-  const SECCION_DE = { empleados: "empleados", importaciones: "integraciones", vacaciones: "vacaciones", cartas: "cartas", datos: "datos", gafetes: "gafetes", votos: "votos", evaluaciones: "evaluaciones", usuarios: "usuarios", equipos: "equipos", caseta: "caseta" };
+  const SECCION_DE = { empleados: "empleados", importaciones: "integraciones", vacaciones: "vacaciones", reportes: "reportes", cartas: "cartas", datos: "datos", gafetes: "gafetes", votos: "votos", evaluaciones: "evaluaciones", usuarios: "usuarios", equipos: "equipos", caseta: "caseta" };
   const COLS = D.importacion.columnas;
   const datosEmp = e => { const d = {}; for (const c of COLS) d[c] = e[c] ?? null; d.rfc = mascara(d.rfc); d.nss = mascara(d.nss); return d; };
 
@@ -901,10 +902,17 @@
       const desde = haceDias(7, 0);
       return { cartas: db.cartas.filter(c => c.estado === "por_imprimir" || (c.impresa && c.impresa >= desde)).sort((a, b) => a.id - b.id).map(c => {
         const e = empleado(db, c.empleado_id);
-        return { id: c.id, folio: c.folio, estado: c.estado, carta: D.cartas.tramites[c.tramite][0], constancia: D.cartas.constancias[c.constancia],
+        return { id: c.id, folio: c.folio, estado: c.estado, carta: D.cartas.tramites[c.tramite][0], dirigida: destino(c), constancia: D.cartas.constancias[c.constancia],
           empleado: { numero: e.numero_nomina, nombre: e.nombre, puesto: e.puesto, seccion: e.seccion }, pedida: c.creada, impresa: c.impresa ?? null,
           impresa_por: c.impresa_por ? usuario(db, c.impresa_por)?.nombre ?? null : null };
       }) };
+    }
+    if ((m = R.match(/^POST cartas\/(\d+)\/dirigida$/))) {
+      const c = db.cartas.find(x => x.id === +m[1]);
+      if (!c) falla(404, "No se encontró.");
+      if (c.estado !== "por_imprimir") falla(409, "Esta carta ya se imprimió.");
+      c.dirigida = String(datos.dirigida || "").replace(/\s+/g, " ").trim().slice(0, 120) || null;
+      return { ok: true, dirigida: destino(c) };
     }
     if (R === "POST cartas/impresas") {
       const ids = (datos.ids || []).map(Number);
@@ -1448,7 +1456,7 @@
             + (c.constancia === "salario" ? '<dt class="sep">SALARIO:</dt><dd class="sep"><span class="llenar salario"></span></dd>' : "");
           const guarderia = c.constancia === "guarderia" ? `<p class="texto">${t.horario ? `Su horario es de ${esc(t.horario)}. ` : ""}Disfrutará de su periodo de vacaciones del <span class="llenar"></span> al <span class="llenar"></span>, y se reincorpora a sus labores el <span class="llenar"></span>.</p>` : "";
           return `<section class="hoja"><span class="empresa">${esc(empresa)}</span><span class="folio">${esc(c.folio)}</span>
-            <p class="fecha">${esc(hoy)}</p><p class="saludo">A QUIEN CORRESPONDA:</p>
+            <p class="fecha">${esc(hoy)}</p><p class="saludo">${esc(destino(c).toUpperCase())}:</p>
             <p>Por medio de la presente hacemos constar que la siguiente persona es empleada de ${esc(empresa)},</p>
             <dl class="datos">${filas}</dl>${guarderia}
             <div class="firma">Atentamente<div class="linea"></div>${esc(firma)}</div></section>`;

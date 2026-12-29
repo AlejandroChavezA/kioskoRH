@@ -29,12 +29,26 @@ class CartaController extends Controller
             'folio' => $c->folio,
             'estado' => $c->estado,
             'carta' => Cartas::nombre($c->tramite),
+            'dirigida' => Cartas::destino($c->tramite, $c->dirigida),
             'constancia' => Cartas::CONSTANCIAS[$c->constancia] ?? $c->constancia,
             'empleado' => ['numero' => $c->empleado->numero_nomina, 'nombre' => $c->empleado->nombre, 'puesto' => $c->empleado->puesto, 'seccion' => $c->empleado->seccion],
             'pedida' => $c->created_at?->toIso8601String(),
             'impresa' => $c->impresa_en?->toIso8601String(),
             'impresa_por' => $c->impresor?->name,
         ])->values()]);
+    }
+
+    /** RH corrige a quién va dirigida antes de imprimir; vacío la regresa a la de su trámite */
+    public function dirigir(Request $request, SolicitudCarta $carta): JsonResponse
+    {
+        $datos = $request->validate(['dirigida' => ['nullable', 'string', 'max:120']], ['dirigida.*' => 'El nombre puede tener hasta 120 letras.']);
+        if ($carta->estado !== SolicitudCarta::POR_IMPRIMIR) {
+            return response()->json(['message' => 'Esta carta ya se imprimió.'], 409);
+        }
+        $carta->forceFill(['dirigida' => trim(preg_replace('/\s+/u', ' ', (string) ($datos['dirigida'] ?? ''))) ?: null])->save();
+        Bitacora::registrar('accion', 'Cambió a quién va dirigida una carta', $carta->folio, $carta->empleado_id, $request->user()->id);
+
+        return response()->json(['ok' => true, 'dirigida' => Cartas::destino($carta->tramite, $carta->dirigida)]);
     }
 
     /** RH confirma que las cartas salieron bien de la impresora */
@@ -72,6 +86,7 @@ class CartaController extends Controller
             'cartas' => $cartas->map(fn (SolicitudCarta $c) => [
                 'folio' => $c->folio,
                 'constancia' => $c->constancia,
+                'dirigida' => Cartas::destino($c->tramite, $c->dirigida),
                 'datos' => Cartas::datos($c->empleado),
                 'turno' => Turnos::de($c->empleado->turno),
             ]),

@@ -20,7 +20,7 @@ class SolicitudCarta extends Model
         self::IMPRESA => 'Lista para recoger en RH',
     ];
 
-    protected $fillable = ['empleado_id', 'tramite', 'constancia', 'estado'];
+    protected $fillable = ['empleado_id', 'tramite', 'constancia', 'estado', 'dirigida'];
 
     protected function casts(): array
     {
@@ -44,6 +44,7 @@ class SolicitudCarta extends Model
             'folio' => $this->folio,
             'tramite' => $this->tramite,
             'carta' => Cartas::nombre($this->tramite),
+            'dirigida' => Cartas::destino($this->tramite, $this->dirigida),
             'estado' => $this->estado,
             'estado_nombre' => self::PARA_EMPLEADO[$this->estado] ?? $this->estado,
             'pedida' => $this->created_at?->format('Y-m-d'),
